@@ -73,12 +73,48 @@ def test_summer_times_convert_with_bst():
     assert e.starts_at == datetime(2026, 6, 3, 8, 0, tzinfo=UTC)
 
 
-def test_fetch_error_does_not_carry_the_address(monkeypatch):
-    # The secret address must not reach runs.note via an exception message.
-    def refuse(req, timeout):
-        raise OSError("connection refused")
+URL = "https://calendar.google.com/calendar/ical/me/private-SECRET/basic.ics"
 
-    monkeypatch.setattr("urllib.request.urlopen", refuse)
-    with pytest.raises(OSError) as exc:
-        calendar.fetch("https://calendar.google.com/calendar/ical/x/private-SECRET/basic.ics")
-    assert "SECRET" not in str(exc.value)
+
+def test_fetch_error_with_the_secret_path_in_it_is_replaced(monkeypatch):
+    # http.client quotes the path alone when the URL is bad, e.g. a pasted newline.
+    def bad_url(req, timeout):
+        raise ValueError(
+            "URL can't contain control characters. '/calendar/ical/me/private-SECRET/basic.ics\\n'"
+        )
+
+    monkeypatch.setattr("urllib.request.urlopen", bad_url)
+    with pytest.raises(RuntimeError) as exc:
+        calendar.fetch(URL)
+    assert "SECRET" not in str(exc.value) and "ValueError" in str(exc.value)
+    assert exc.value.__cause__ is None and exc.value.__suppress_context__
+
+
+def test_a_body_that_isnt_a_calendar_fails_without_echoing_it(monkeypatch):
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return b"<html>Sign in PRIVATE-PAGE</html>"
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout: Resp())
+    with pytest.raises(RuntimeError, match="didn't parse") as exc:
+        calendar.fetch(URL)
+    assert "PRIVATE-PAGE" not in str(exc.value)
+
+
+def test_trailing_newline_in_the_secret_is_ignored(monkeypatch):
+    seen = {}
+
+    def capture(req, timeout):
+        seen["url"] = req.full_url
+        raise OSError("refused")
+
+    monkeypatch.setattr("urllib.request.urlopen", capture)
+    with pytest.raises(RuntimeError):
+        calendar.fetch(URL + "\n")
+    assert seen["url"] == URL

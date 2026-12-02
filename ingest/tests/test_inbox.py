@@ -60,3 +60,9 @@ def test_tags_must_be_words():
 def test_missing_inbox_folder_fails(tmp_path):
     with pytest.raises(FileNotFoundError):
         collect(tmp_path, set())
+
+
+def test_nul_character_is_refused_not_left_to_the_database():
+    text = "---\nkind: note\ntitle: t\nproduced_by: x\nproduced_at: 2026-12-03T06:48:00Z\n---\na\x00b\n"
+    with pytest.raises(ValueError, match="NUL"):
+        parse_output("inbox/x.md", text)

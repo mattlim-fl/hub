@@ -4,6 +4,7 @@ The address is a password (anyone holding it can read the calendar), so it never
 appears in an item, a log line or an error this module raises.
 """
 
+import urllib.error
 import urllib.request
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -97,7 +98,17 @@ def parse_ics(text: str | bytes, now: datetime) -> list[Item]:
 
 
 def fetch(ics_url: str, now: datetime | None = None) -> list[Item]:
-    req = urllib.request.Request(ics_url, headers={"User-Agent": "hub-ingest"})
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        body = resp.read()
-    return parse_ics(body, now or datetime.now(UTC))
+    """Errors leave here with a fixed message: library errors can quote the URL's
+    secret path, or the body (a login page, say), and the message lands in runs.note."""
+    try:
+        req = urllib.request.Request(ics_url.strip(), headers={"User-Agent": "hub-ingest"})
+        with urllib.request.urlopen(req, timeout=30) as resp:
+            body = resp.read()
+    except urllib.error.HTTPError as exc:
+        raise RuntimeError(f"calendar fetch failed: HTTP {exc.code}") from None
+    except Exception as exc:  # noqa: BLE001 - replaced by a message that can't carry the URL
+        raise RuntimeError(f"calendar fetch failed ({type(exc).__name__})") from None
+    try:
+        return parse_ics(body, now or datetime.now(UTC))
+    except Exception as exc:  # noqa: BLE001 - same reason: the body is the calendar
+        raise RuntimeError(f"calendar feed didn't parse ({type(exc).__name__})") from None

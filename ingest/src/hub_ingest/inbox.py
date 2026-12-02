@@ -43,6 +43,10 @@ def parse_output(rel_path: str, text: str) -> Output:
         raise ValueError("tags is not a list of words")
     if not body.strip():
         raise ValueError("empty body")
+    # Postgres text can't hold NUL. Refused here, it's one skipped file; left to the
+    # database, it would fail the whole insert and block every later file.
+    if "\x00" in text:
+        raise ValueError("contains a NUL character")
     return Output(
         id=rel_path,
         kind=header["kind"].strip(),

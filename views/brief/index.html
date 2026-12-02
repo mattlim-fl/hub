@@ -207,10 +207,11 @@ select json_build_object(
       : `No brief yet today. This is the latest, from ${fmt(brief.produced_at, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}.`;
     note.classList.toggle("late", !fromToday);
     note.hidden = false;
-    // The body is an agent's markdown: render it, then sanitise. Without both libraries, show it as text.
+    // The body is an agent's markdown: render it, then sanitise. No images (a remote image
+    // is a beacon) or forms. Without both libraries, show it as text.
     if (window.marked && window.DOMPurify) {
       $("brief").classList.remove("plain");
-      $("brief").innerHTML = DOMPurify.sanitize(marked.parse(String(brief.body)));
+      $("brief").innerHTML = DOMPurify.sanitize(marked.parse(String(brief.body)), {FORBID_TAGS: ["img", "form", "style", "input", "button"]});
       for (const a of $("brief").querySelectorAll("a")) if (!safeUrl(a.getAttribute("href"))) a.removeAttribute("href");
     } else {
       $("brief").classList.add("plain");
