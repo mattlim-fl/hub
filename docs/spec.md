@@ -10,10 +10,10 @@ Status: 2 Dec 2026. Items, runs and the Todoist and records ingest are built (PR
 Sources                    Data layer                            Views and readers
 Todoist, Google calendar,  ingest (Python, GitHub Actions) →     brief view (artifact page, phone first)
 records                Supabase: items, outputs, runs   →    agents (Hub read connector)
-Agent outputs (inbox/)  ─┘
+Agent outputs (records/inbox/) ─┘
 ```
 
-Nothing writes to the database except the ingest code. Agents never touch the database: they drop a file in `inbox/`, and ingest copies it in.
+Nothing writes to the database except the ingest code. Agents never touch the database: they drop a file in the records repo's `inbox/`, and ingest copies it in.
 
 ## Rules
 
@@ -29,9 +29,8 @@ Nothing writes to the database except the ingest code. Agents never touch the da
 ```
 supabase/migrations/   schema, as versioned migrations
 ingest/                Python (uv): one module per source, plus the writer
-inbox/                 agent outputs, one markdown file each (see below)
 views/brief/           the brief view page, published as a claude.ai artifact
-.github/workflows/     ingest: daily, on push to inbox/, and by hand
+.github/workflows/     ingest: daily, every 10 minutes through the morning, and by hand
 docs/                  prd.md, spec.md
 ```
 
@@ -51,7 +50,7 @@ alter table items
 
 -- What agents produce. Owned here, append-only.
 create table outputs (
-  id          text primary key,                   -- the inbox file path
+  id          text primary key,                   -- the file's path in records/inbox/
   kind        text not null,                      -- 'brief'; later 'article', 'note'
   title       text not null,
   body        text not null,                      -- markdown
@@ -74,10 +73,12 @@ If the read-only connector can't read through RLS, add a select policy for its r
 
 ## Agent outputs: the inbox
 
+The inbox lives in the records repo, not here: outputs are what's happening, and this repo is how things work. Ingest already checks the records repo out read-only, so it needs no new secret.
+
 An agent writes one new markdown file per output and pushes it:
 
 ```
-inbox/2026/12/2026-12-03T0648-daily-brief.md
+records/inbox/2026/12/2026-12-03T0648-daily-brief.md
 ---
 kind: brief
 title: Brief, Thu 3 Dec
@@ -92,13 +93,13 @@ Never edit or delete an existing file. Ingest upserts on `id` (the path) but nev
 
 ## Ingest
 
-GitHub Actions (`.github/workflows/ingest.yml`): daily at 05:20 UTC and by hand, **built**. Next: also on any push to `inbox/`, so a new brief shows within minutes.
+GitHub Actions (`.github/workflows/ingest.yml`): daily at 05:20 UTC and by hand, **built**. Next: also every 10 minutes from 05:00 to 09:59 UTC, so a new brief shows soon after it's written. A push in the records repo can't trigger this repo's workflow without another token; polling through the morning is simpler.
 
 1. A `runs` row per source.
 2. **Todoist** (built): open tasks, and tasks completed in the last 7 days, as `kind: task`. Read calls only.
 3. **Google calendar** (next): the next 14 days from the calendar's secret iCal address, as `kind: event`. One secret address per calendar; the dead "Personal" calendar isn't included.
 4. **records** (built): checked out read-only. Each `change.md` as `kind: change` (template, stage, status, `needs_you`), and each project's newest pull note as `kind: pull_note`.
-5. **Inbox** (next): new files in `inbox/` into `outputs`.
+5. **Inbox** (next): new files in the records repo's `inbox/` into `outputs`.
 6. Each run `ok` with `items_seen`, or `failed` with a note. A failed source keeps its last good data in `current_items`, and doesn't stop the others. The workflow fails visibly (GitHub emails) if any source failed.
 
 Parsing is pure functions with fixture tests; only the edges touch the network.
@@ -124,7 +125,7 @@ It reads only. Links go to the source (the Todoist task, the calendar event). Re
 
 ## The brief job
 
-The existing Daily brief scheduled task keeps doing what it does, and also writes its output to `inbox/` in this repo and pushes. Its environment needs this repo; it needs nothing else new. Week 1 it still sends a one-line push, now linking to the brief view.
+The existing Daily brief scheduled task keeps doing what it does, and also writes its output to `inbox/` in the records repo and pushes. Its environment needs the records repo; it needs nothing else new. Week 1 it still sends a one-line push, now linking to the brief view.
 
 ## Access
 
@@ -136,9 +137,8 @@ Hub read: `https://mcp.supabase.com/mcp?project_ref=nyixfpuwkxqbfjkzcxww&read_on
 - [x] This repo
 - [ ] Hub read connector in claude.ai (Matt)
 - [ ] GitHub Actions secrets (Matt, after the migration creates `hub_ingest`)
-- [ ] The brief job's environment includes this repo
+- [ ] The brief job's environment includes the records repo
 
 ## Open
 
-- Agent outputs live in this code repo's `inbox/` for v0. Move them to a repo of their own if the code and the data start getting in each other's way.
-- A GitHub ruleset so agents can only add files under `inbox/`.
+- A GitHub ruleset on the records repo so scheduled agents can only add files under `inbox/` and their own project folders.

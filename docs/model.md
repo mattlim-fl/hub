@@ -37,15 +37,18 @@ Plus the basics: space, goal, status, next step, waiting on, sources.
 
 One layer, four kinds of thing:
 
-| Kind | Home |
-|---|---|
-| Data copied from tools | the Hub's database |
-| Agent outputs (the brief, articles) | the Hub's inbox, then its database |
-| Docs and rules (this file, agents.md) | the Hub repo |
-| Project records | the records repo |
-| Shared memory | the Hub repo (below) |
+| Kind | Home | Who writes | Changes |
+|---|---|---|---|
+| How things work: code, docs, rules, canonical memory | the Hub repo | agents propose, Matt approves | slowly |
+| What's happening: project records, ctl Changes, pull notes, agent outputs (`inbox/`) | the records repo | agents, as they work | daily |
+| A copy of everything, shaped for reading | the Hub's database | only the ingest code | every run |
+| What Matt writes by hand | Notion | Matt | when he writes |
 
-**Notion** keeps what Matt writes and reads by hand: long-term goals, the weekly review, the journal, letters to Mae, reference. Agents may read it, and the Hub copies goals as a source. Project tracking and agent context move out.
+The rule for anything new: a person writes it → Notion; how things work → the Hub repo; what's happening → records. The database holds nothing that isn't somewhere else first, so it can always be rebuilt.
+
+**Careful with canonical memory.** It sits in a private GitHub repo. Health or money facts go there only if an agent needs them to do its job.
+
+**Notion** keeps what Matt writes and reads by hand: long-term goals, his own weekly review, the journal, letters to Mae, reference. The weekly review's prep is agent output, so it goes to the inbox, not into Notion. Agents may read it, and the Hub copies goals as a source. Project tracking and agent context move out.
 
 ## Shared memory
 

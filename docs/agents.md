@@ -57,4 +57,4 @@ Work and personal are sealed (see [prd.md, Work](prd.md#work-from-january)). Tim
 
 ## Shared context
 
-Every agent reads the Hub instead of being told what's going on. Every agent's output goes to the Hub inbox, so there is one brief, not one per agent.
+Every agent reads the Hub instead of being told what's going on. Every agent's output goes to the inbox in the records repo, so there is one brief, not one per agent.
