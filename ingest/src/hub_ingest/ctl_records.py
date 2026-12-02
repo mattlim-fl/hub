@@ -1,5 +1,6 @@
 """ctl records: every change.md, and the newest pull note per project, from a checkout of ctl-records."""
 
+import re
 from datetime import UTC, date, datetime, time
 from pathlib import Path
 
@@ -8,6 +9,8 @@ import yaml
 from .models import Item
 
 REPO_URL = "https://github.com/mattlim-fl/ctl-records/blob/main/"
+# Pull notes are YYYY-MM-DD-HHMM.md; some older ones are YYYY-MM-DD.md.
+PULL_NOTE_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:-(\d{4}))?\.md$")
 
 
 # --- pure parsing ---------------------------------------------------------
@@ -88,6 +91,19 @@ def parse_change(rel_path: str, text: str) -> Item:
     )
 
 
+def _as_time(value) -> time:
+    """The note's time. Unquoted, YAML 1.1 reads 05:01 as the base-60 number 301."""
+    if isinstance(value, int):
+        return time(value // 60, value % 60)
+    return time.fromisoformat(str(value or "00:00"))
+
+
+def pull_note_sort_key(name: str) -> tuple[str, str] | None:
+    """(date, HHMM) for a pull note file name, or None if it isn't one."""
+    m = PULL_NOTE_NAME.match(name)
+    return (m.group(1), m.group(2) or "0000") if m else None
+
+
 def parse_pull_note(rel_path: str, text: str) -> Item:
     """rel_path is projects/<project>/pulls/YYYY-MM-DD-HHMM.md."""
     header, body = split_frontmatter(text)
@@ -95,16 +111,14 @@ def parse_pull_note(rel_path: str, text: str) -> Item:
     project = header.get("project") or parts[1]
     stem = Path(rel_path).stem
     note_date = _as_date(header.get("date"))
-    note_time = str(header.get("time") or "00:00")
-    when = None
-    if note_date:
-        when = datetime.combine(note_date, time.fromisoformat(note_time), UTC)
+    note_time = _as_time(header.get("time"))
+    when = datetime.combine(note_date, note_time, UTC) if note_date else None
     needs_you = [b for b in _section_bullets(body, "Needs you") if b != "Nothing new."]
     return Item(
         source="ctl",
         external_id=f"{project}/pulls/{stem}",
         kind="pull_note",
-        title=f"Pull note {project} {note_date or stem} {note_time}",
+        title=f"Pull note {project} {note_date or stem} {note_time:%H:%M}",
         status=header.get("status"),
         project=project,
         url=REPO_URL + rel_path,
@@ -144,7 +158,7 @@ def collect(root: Path) -> tuple[list[Item], list[str]]:
     for project in sorted(p for p in projects_dir.iterdir() if p.is_dir()):
         for change in sorted(project.glob("changes/*/change.md")):
             _try(parse_change, change)
-        notes = sorted(project.glob("pulls/*.md"))  # YYYY-MM-DD-HHMM names sort by time
+        notes = [p for p in project.glob("pulls/*.md") if pull_note_sort_key(p.name)]
         if notes:
-            _try(parse_pull_note, notes[-1])
+            _try(parse_pull_note, max(notes, key=lambda p: pull_note_sort_key(p.name)))
     return items, skipped

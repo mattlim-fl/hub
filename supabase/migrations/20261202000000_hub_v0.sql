@@ -41,8 +41,11 @@ alter table runs  enable row level security;
 -- even see the objects.
 revoke all on items, runs, current_items from anon, authenticated;
 
--- The one writer. Created without login and without a password: the password
--- is set by hand in the SQL editor (never in this repo), which also enables login.
+-- The one writer. Created without login and without a password, so the repo
+-- holds no secret. To switch it on, run once, outside this repo:
+--   alter role hub_ingest with login password '<generated>';
+-- (LOGIN is needed as well as the password.) Through the pooler, the username
+-- is hub_ingest.<project ref>.
 create role hub_ingest nologin;
 grant usage on schema public to hub_ingest;
 grant select, insert, update on items, runs to hub_ingest;

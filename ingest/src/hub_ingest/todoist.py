@@ -51,9 +51,10 @@ def parse_task(task: dict, project_names: dict[str, str]) -> Item:
 
 
 def parse_tasks(open_tasks: list[dict], completed: list[dict], projects: list[dict]) -> list[Item]:
-    """A task in both lists (completed during the window) ends up as completed."""
+    """Only a recurring task can be in both lists: completed once, open again with the
+    next due date. The open copy is the one that matters, so it goes last and wins."""
     names = {str(p["id"]): p["name"] for p in projects}
-    return dedupe([parse_task(t, names) for t in [*open_tasks, *completed]])
+    return dedupe([parse_task(t, names) for t in [*completed, *open_tasks]])
 
 
 # --- network edge ---------------------------------------------------------

@@ -37,10 +37,11 @@ def test_completed_task():
     assert t.due is None
 
 
-def test_task_in_both_lists_is_completed_once():
+def test_recurring_task_in_both_lists_stays_open_with_next_due():
     items = items_by_id()
     assert len(items) == 4
-    assert items["t1"].status == "completed"
+    assert items["t1"].status == "open"
+    assert items["t1"].due == date(2026, 12, 10)
 
 
 def test_unknown_project_and_no_due():

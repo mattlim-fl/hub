@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from hub_ingest.ctl_records import collect, split_frontmatter
+from hub_ingest.ctl_records import _as_time, collect, pull_note_sort_key, split_frontmatter
 
 ROOT = Path(__file__).parent / "fixtures" / "ctl-records"
 
@@ -69,3 +69,14 @@ def test_frontmatter_errors():
         split_frontmatter("no header")
     with pytest.raises(ValueError):
         split_frontmatter("---\na: 1\n")
+
+
+def test_pull_note_names():
+    assert pull_note_sort_key("2026-12-02-0501.md") == ("2026-12-02", "0501")
+    assert pull_note_sort_key("2026-12-02.md") == ("2026-12-02", "0000")
+    assert pull_note_sort_key("README.md") is None
+
+
+def test_unquoted_time_read_as_base60():
+    assert _as_time(301).isoformat() == "05:01:00"
+    assert _as_time("14:43").isoformat() == "14:43:00"

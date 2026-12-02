@@ -62,3 +62,19 @@ def test_missing_ctl_checkout_fails_only_ctl(tmp_path, monkeypatch):
 
 def test_scrub_caps_length():
     assert len(scrub("x" * 5000, {})) == 1000
+
+
+def test_unreadable_ctl_record_fails_the_ctl_run(monkeypatch):
+    from pathlib import Path
+
+    monkeypatch.setattr("hub_ingest.todoist.fetch", lambda token: [ITEM])
+    fixtures = Path(__file__).parent / "fixtures" / "ctl-records"  # has one broken change.md
+    w = FakeWriter()
+    assert run_all(w, {"TODOIST_TOKEN": "x", "CTL_RECORDS_DIR": str(fixtures)}) == 1
+    ctl = w.runs[2]
+    assert ctl["status"] == "failed" and "2026-11-21-broken" in ctl["note"]
+
+
+def test_scrub_db_password_alone():
+    env = {"HUB_DB_URL": "postgresql://hub_ingest.ref:pw123456@host:5432/postgres"}
+    assert "pw123456" not in scrub("auth failed: password pw123456 rejected", env)

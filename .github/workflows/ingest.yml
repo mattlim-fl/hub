@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       # If this fails (expired token), carry on: the ctl source is then marked
       # failed in runs, Todoist still ingests, and the job still ends red.

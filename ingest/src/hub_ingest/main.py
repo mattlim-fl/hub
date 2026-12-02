@@ -6,6 +6,7 @@ types only. Details (titles, paths, messages) go to runs.note in the database.
 
 import os
 import sys
+import urllib.parse
 from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
@@ -27,8 +28,11 @@ class RunWriter(Protocol):
 
 def scrub(text: str, env: dict[str, str]) -> str:
     """Remove any secret value from text before it's stored, and cap its length."""
-    for name in SECRET_ENV:
-        value = env.get(name)
+    secrets = {name: env.get(name) for name in SECRET_ENV}
+    if env.get("HUB_DB_URL"):
+        # A driver error can quote the password without the rest of the URL.
+        secrets["HUB_DB_PASSWORD"] = urllib.parse.urlsplit(env["HUB_DB_URL"]).password
+    for name, value in secrets.items():
         if value:
             text = text.replace(value, f"<{name}>")
     return text[:NOTE_LIMIT]
@@ -44,7 +48,7 @@ def run_source(writer: RunWriter, name: str, fetch: Fetch, env: dict[str, str]) 
     try:
         items, note = fetch()
         writer.finish_ok(run_id, items, note)
-        print(f"{name}: ok, {len(items)} items" + (" (with skips, see runs.note)" if note else ""))
+        print(f"{name}: ok, {len(items)} items")
         return True
     except Exception as exc:  # noqa: BLE001 - isolation is the point: record and move on
         print(f"{name}: failed ({type(exc).__name__}), see runs.note for run {run_id}")
@@ -68,8 +72,12 @@ def fetch_todoist(env: dict[str, str]) -> Fetch:
 def fetch_ctl(env: dict[str, str]) -> Fetch:
     def fetch():
         items, skipped = ctl_records.collect(Path(env.get("CTL_RECORDS_DIR", "ctl-records")))
-        note = f"skipped {len(skipped)}: " + "; ".join(skipped) if skipped else None
-        return items, note
+        if skipped:
+            # Fail the whole run rather than mark it ok without these records: an ok run
+            # would drop them from current_items silently. A failed run keeps the last
+            # good ctl data visible and turns the workflow red.
+            raise ValueError(f"{len(skipped)} unreadable: " + "; ".join(skipped))
+        return items, None
 
     return fetch
 
