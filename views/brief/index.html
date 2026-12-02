@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today's brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600&family=Inter:wght@400;500;600&display=swap">
+<style>
+/* VOICE  quiet, exact, a morning glance: what's on, what's due, what the brief thinks.
+   IDEA   a day sheet: one folded page you read standing up.
+   PICTURE the schedule itself, with large hanging times.
+   COLOUR  white or near-black; colour only for status (amber: overdue, red: a source failed).
+   TYPE    Source Serif 4 for the date and headings, Inter for everything read.
+   LAYOUT  one column, 680px max, phone first; day, due, brief, then freshness. */
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#141413);--ink:light-dark(#151515,#ecebe7);--soft:light-dark(#5d5d58,#a3a29c);
+  --line:light-dark(#e4e3de,#2c2c2a);--panel:light-dark(#f5f4f0,#1c1c1a);
+  --wait:light-dark(#9a5b00,#f0b54a);--alert:light-dark(#b3261e,#ff8a80);--link:light-dark(#1f5f8b,#8cc4ec)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:680px;margin:0 auto;padding:clamp(20px,4vw,48px) max(5vw,16px) 64px}
+h1,h2{font-family:"Source Serif 4",Georgia,serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,8vw,44px)}
+h2{font-size:22px;margin:40px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+.sub{color:var(--soft);margin:8px 0 0;font-size:15px}
+.state{background:var(--panel);border-radius:8px;padding:16px;margin-top:24px}
+.state button{font:inherit;font-weight:500;min-height:44px;padding:0 18px;margin-top:12px;border-radius:6px;
+  border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.state button:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+ol,ul.tasks{list-style:none;margin:0;padding:0}
+.ev{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.ev:last-child,.task:last-child{border-bottom:0}
+.t{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.2}
+.t small{display:block;font-size:13px;font-weight:400;color:var(--soft)}
+.ev.past{color:var(--soft)}
+.what{font-size:17px;font-weight:500;line-height:1.35;padding-top:2px}
+.what span{display:block;font-size:14px;font-weight:400;color:var(--soft)}
+.task{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.task .meta{font-size:14px;color:var(--soft);white-space:nowrap}
+.late{color:var(--wait);font-weight:500}
+a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
+a:hover{text-decoration-color:currentColor}
+.empty{color:var(--soft);margin:0}
+.brief{font-size:16.5px}
+.brief h1,.brief h2,.brief h3{font-family:Inter,system-ui,sans-serif;font-size:17px;font-weight:600;margin:24px 0 6px;padding:0;border:0}
+.brief p,.brief ul,.brief ol{margin:0 0 12px}.brief ul,.brief ol{padding-left:1.2em;list-style:revert}
+.brief a{color:var(--link)}.brief pre{overflow-x:auto;background:var(--panel);padding:12px;border-radius:6px}
+.brief code{overflow-wrap:anywhere}.brief table{border-collapse:collapse;display:block;overflow-x:auto}
+.brief td,.brief th{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left}
+.plain{white-space:pre-wrap}
+.note{font-size:14px;color:var(--soft);margin:0 0 12px}
+.fresh{margin-top:48px;font-size:13px;color:var(--soft)}
+.fresh ul{list-style:none;padding:0;margin:6px 0 0;display:flex;flex-wrap:wrap;gap:4px 18px}
+.bad{color:var(--alert);font-weight:500}
+@media(prefers-reduced-motion:no-preference){section{animation:in .35s ease-out both}@keyframes in{from{opacity:0;transform:translateY(4px)}}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="date">Today</h1>
+    <p class="sub" id="sub">Reading the Hub…</p>
+  </header>
+  <div id="state" class="state" hidden></div>
+  <div id="content" hidden>
+    <section><h2>The day</h2><div id="events"></div></section>
+    <section><h2>Due</h2><div id="tasks"></div></section>
+    <section><h2 id="brief-title">The brief</h2><p class="note" id="brief-note" hidden></p><div id="brief" class="brief"></div></section>
+    <footer class="fresh" id="fresh"></footer>
+  </div>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.2.6/purify.min.js" integrity="sha384-JEyTNhjM6R1ElGoJns4U2Ln4ofPcqzSsynQkmEc/KGy6336qAZl70tDLufbkla+3" crossorigin="anonymous"></script>
+<script>
+{
+  // The Hub read connector: project-scoped Supabase MCP, read-only. Its display
+  // name in claude.ai must match this exactly.
+  const SERVER = "Hub read";
+  const TOOL = "execute_sql";
+  const TZ = "Europe/London";
+  const REFRESH_MS = 5 * 60 * 1000;
+
+  // One read for the whole page. "Today" is London's today, computed in the database.
+  const QUERY = `
+with d as (select (now() at time zone '${TZ}')::date as today),
+b as (select (today::timestamp at time zone '${TZ}') as day_start,
+             ((today + 1)::timestamp at time zone '${TZ}') as day_end, today from d)
+select json_build_object(
+  'today', (select today from b),
+  'now', now(),
+  'brief', (select row_to_json(x) from (
+      select id, title, body, produced_by, produced_at from outputs
+      where kind = 'brief' order by produced_at desc limit 1) x),
+  'events', coalesce((select json_agg(x order by x.starts_at) from (
+      select title, starts_at, ends_at, url, (extra->>'all_day')::boolean as all_day,
+             extra->>'location' as location
+      from current_items, b
+      where kind = 'event' and starts_at < b.day_end
+        and coalesce(ends_at, starts_at) > b.day_start) x), '[]'::json),
+  'tasks', coalesce((select json_agg(x order by x.due, x.priority desc) from (
+      select title, due, project, url, coalesce((extra->>'priority')::int, 1) as priority
+      from current_items, b
+      where kind = 'task' and status = 'open' and due <= b.today) x), '[]'::json),
+  'runs', coalesce((select json_agg(x order by x.source) from (
+      select distinct on (source) source, status, finished_at,
+        (select max(finished_at) from runs r2 where r2.source = r.source and r2.status = 'ok') as last_ok
+      from runs r where status <> 'running' order by source, id desc) x), '[]'::json)
+) as hub`;
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const safeUrl = u => typeof u === "string" && u.startsWith("https://") ? u : null;
+  const fmt = (iso, opts) => new Intl.DateTimeFormat("en-GB", {timeZone: TZ, ...opts}).format(new Date(iso));
+  const hm = iso => fmt(iso, {hour: "2-digit", minute: "2-digit"});
+  const dayKey = iso => fmt(iso, {year: "numeric", month: "2-digit", day: "2-digit"});
+  const dateOnly = d => new Date(d + "T12:00:00Z"); // a date-only string, read at midday UTC so it stays that day
+
+  function showState(html) {
+    $("state").innerHTML = html;
+    $("state").hidden = false;
+  }
+  function clearState() { $("state").hidden = true; }
+
+  // Supabase's execute_sql answers with text that wraps the JSON rows in
+  // <untrusted-data-…> tags. Accept that, a bare JSON array, or an object holding either.
+  function rowsFrom(payload) {
+    if (Array.isArray(payload)) return payload;
+    if (payload && typeof payload === "object") {
+      for (const k of ["result", "rows", "data", "text"]) if (k in payload) return rowsFrom(payload[k]);
+    }
+    if (typeof payload === "string") {
+      let s = payload.trim();
+      if (s.startsWith('"')) { try { return rowsFrom(JSON.parse(s)); } catch {} }
+      // The preamble names the tag too, so match an opening tag whose content is JSON
+      // and that is closed by the same tag.
+      const m = s.match(/<untrusted-data-([\w-]+)>\s*([[{][\s\S]*?)\s*<\/untrusted-data-\1>/);
+      if (m) s = m[2];
+      const parsed = JSON.parse(s);
+      return Array.isArray(parsed) ? parsed : rowsFrom(parsed);
+    }
+    throw new Error("unrecognised answer");
+  }
+
+  function hubFrom(result) {
+    const rows = rowsFrom(result.payload ?? result.content?.find(c => c.type === "text")?.text);
+    let hub = rows[0]?.hub;
+    if (typeof hub === "string") hub = JSON.parse(hub);
+    if (!hub || !Array.isArray(hub.events) || !Array.isArray(hub.tasks)) throw new Error("unexpected shape");
+    return hub;
+  }
+
+  function renderEvents(events, today, now) {
+    if (!events.length) {
+      $("events").innerHTML = '<p class="empty">Nothing in the calendar today. Events appear here from Google Calendar after the next ingest run.</p>';
+      return;
+    }
+    const rows = events.map(e => {
+      const url = safeUrl(e.url);
+      const title = url ? `<a href="${esc(url)}">${esc(e.title)}</a>` : esc(e.title);
+      let when;
+      if (e.all_day) {
+        when = "All day";
+      } else {
+        const startsToday = dayKey(e.starts_at) === dayKey(today + "T12:00:00Z");
+        when = startsToday ? esc(hm(e.starts_at)) : "Cont.";
+        if (e.ends_at && e.ends_at !== e.starts_at) when += `<small>to ${esc(hm(e.ends_at))}</small>`;
+      }
+      const past = !e.all_day && e.ends_at && new Date(e.ends_at) < new Date(now);
+      const loc = e.location ? `<span>${esc(e.location)}</span>` : "";
+      return `<li class="ev${past ? " past" : ""}"><div class="t">${when}</div><div class="what">${title}${loc}</div></li>`;
+    });
+    $("events").innerHTML = `<ol>${rows.join("")}</ol>`;
+  }
+
+  function renderTasks(tasks, today) {
+    if (!tasks.length) {
+      $("tasks").innerHTML = '<p class="empty">Nothing due or overdue in Todoist.</p>';
+      return;
+    }
+    const rows = tasks.map(t => {
+      const url = safeUrl(t.url);
+      const title = url ? `<a href="${esc(url)}">${esc(t.title)}</a>` : esc(t.title);
+      const late = t.due < today;
+      const when = late
+        ? `<span class="late">overdue, ${esc(fmt(dateOnly(t.due), {day: "numeric", month: "short"}))}</span>`
+        : "today";
+      const proj = t.project ? `${esc(t.project)} · ` : "";
+      return `<li class="task"><span>${title}</span><span class="meta">${proj}${when}</span></li>`;
+    });
+    $("tasks").innerHTML = `<ul class="tasks">${rows.join("")}</ul>`;
+  }
+
+  function renderBrief(brief, today) {
+    const note = $("brief-note");
+    if (!brief) {
+      $("brief-title").textContent = "The brief";
+      note.hidden = true;
+      $("brief").innerHTML = '<p class="empty">No brief in the Hub yet. It appears here once the daily brief job writes to the records inbox.</p>';
+      return;
+    }
+    $("brief-title").textContent = brief.title || "The brief";
+    const fromToday = dayKey(brief.produced_at) === dayKey(today + "T12:00:00Z");
+    note.textContent = fromToday
+      ? `Written ${hm(brief.produced_at)} by ${brief.produced_by}.`
+      : `No brief yet today. This is the latest, from ${fmt(brief.produced_at, {weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"})}.`;
+    note.classList.toggle("late", !fromToday);
+    note.hidden = false;
+    // The body is an agent's markdown: render it, then sanitise. Without both libraries, show it as text.
+    if (window.marked && window.DOMPurify) {
+      $("brief").classList.remove("plain");
+      $("brief").innerHTML = DOMPurify.sanitize(marked.parse(String(brief.body)));
+      for (const a of $("brief").querySelectorAll("a")) if (!safeUrl(a.getAttribute("href"))) a.removeAttribute("href");
+    } else {
+      $("brief").classList.add("plain");
+      $("brief").textContent = brief.body;
+    }
+  }
+
+  const NAMES = {todoist: "Todoist", calendar: "Calendar", ctl: "Records", inbox: "Inbox"};
+  function renderFresh(runs, storedAt) {
+    const items = runs.map(r => {
+      const name = esc(NAMES[r.source] || r.source);
+      if (r.status !== "ok") {
+        const last = r.last_ok ? `, last good ${esc(fmt(r.last_ok, {weekday: "short", hour: "2-digit", minute: "2-digit"}))}` : "";
+        return `<li><span class="bad">${name} failed</span>${last}</li>`;
+      }
+      return `<li>${name} ${esc(fmt(r.finished_at, {weekday: "short", hour: "2-digit", minute: "2-digit"}))}</li>`;
+    });
+    const read = storedAt ? `Read ${esc(fmt(storedAt, {hour: "2-digit", minute: "2-digit"}))}. ` : "";
+    $("fresh").innerHTML = `${read}Last ingest:<ul>${items.join("")}</ul>`;
+  }
+
+  function render(result) {
+    let hub;
+    try { hub = hubFrom(result); } catch (err) {
+      showState(`<p>The Hub answered, but not in a shape this page can read (${esc(err.message)}).</p>`);
+      return;
+    }
+    clearState();
+    $("date").textContent = fmt(dateOnly(hub.today), {weekday: "long", day: "numeric", month: "long"});
+    const evs = hub.events.length, due = hub.tasks.length;
+    $("sub").textContent = `${evs} ${evs === 1 ? "event" : "events"} · ${due} ${due === 1 ? "task" : "tasks"} due`;
+    renderEvents(hub.events, hub.today, hub.now);
+    renderTasks(hub.tasks, hub.today);
+    renderBrief(hub.brief, hub.today);
+    renderFresh(hub.runs || [], result.cache?.storedAt);
+    $("content").hidden = false;
+  }
+
+  let hasData = false;
+  function retract(html) {
+    hasData = false;
+    $("content").hidden = true;
+    $("sub").textContent = "Can't read the Hub.";
+    showState(html);
+  }
+
+  function onError(err, mcp) {
+    const code = err?.code;
+    const where = "claude.ai Settings → Connectors";
+    if (code === "server_not_connected" || code === "server_not_found" || code === "selection_required")
+      return retract(`<p>This page reads the <strong>${esc(SERVER)}</strong> connector, which isn't connected for you. Add it in ${where}, then reopen the page.</p>`);
+    if (code === "needs_reauth")
+      return retract(`<p>The ${esc(SERVER)} connector needs reconnecting in ${where}.</p>`);
+    if (code === "approval_required" || code === "not_in_manifest" || code === "consent_required") {
+      retract(`<p>This page needs your OK to read the Hub through ${esc(SERVER)}. It only runs one read-only query.</p><button type="button" id="allow">Allow and load</button>`);
+      $("allow").addEventListener("click", () => {
+        mcp.callTool(SERVER, TOOL, {query: QUERY}).then(r => { hasData = true; render(r); }, e => onError(e, mcp));
+      });
+      return;
+    }
+    if (code === "blocked_by_policy")
+      return retract(`<p>Your organisation's policy blocks ${esc(SERVER)} here.</p>`);
+    if (code === "tool_error")
+      return retract(`<p>The Hub refused the query: ${esc(err.message)}</p>`);
+    // Transient (server_unavailable, upstream_error, unknown): keep what's showing.
+    if (hasData) { $("sub").textContent += " · refresh failed, showing the last read"; return; }
+    retract(`<p>The Hub didn't answer (${esc(code || "error")}). It will try again in a few minutes; reopen the page to try now.</p>`);
+  }
+
+  async function start() {
+    const mcp = window.claude ? await window.claude.use("mcp") : null;
+    if (!mcp) {
+      $("sub").textContent = "Open this page in Claude.";
+      showState("<p>This page reads the Hub through your claude.ai connectors, so it only works when opened in Claude (web, desktop or the mobile app).</p>");
+      return;
+    }
+    const onData = r => { hasData = true; render(r); };
+    let polling = false;
+    mcp.watchTool(SERVER, TOOL, {query: QUERY}, ev => {
+      if (ev.type === "data") return onData(ev.result);
+      // A watch refuses a tool its connector marks as a write, and execute_sql may be
+      // marked so even on a read-only connection. Then poll with plain calls instead.
+      if (ev.error?.code === "bad_request" && !polling) {
+        polling = true;
+        const once = () => mcp.callTool(SERVER, TOOL, {query: QUERY}).then(onData, e => onError(e, mcp));
+        once();
+        setInterval(() => { if (!document.hidden) once(); }, REFRESH_MS);
+        return;
+      }
+      onError(ev.error, mcp);
+    }, {refetchInterval: REFRESH_MS, cache: {staleTime: 60 * 1000, gcTime: 24 * 60 * 60 * 1000}});
+  }
+
+  start().catch(err => showState(`<p>The page couldn't start (${esc(err?.message || err)}).</p>`));
+}
+</script>
+</body>
+</html>
