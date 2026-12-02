@@ -1,8 +1,11 @@
-name: Daily ingest
+name: Ingest
 
 on:
   schedule:
-    - cron: "20 5 * * *" # 05:20 UTC: before the 06:48 London brief, winter or summer
+    # Every 10 minutes, 05:00-09:59 UTC: before the 06:48 London brief, winter or
+    # summer, and soon after a new inbox file lands. This is also the daily run:
+    # the old 05:20 line fell inside this window and would have run twice.
+    - cron: "*/10 5-9 * * *"
   workflow_dispatch:
 
 permissions:
@@ -21,8 +24,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # If this fails (expired token), carry on: the ctl source is then marked
-      # failed in runs, Todoist still ingests, and the job still ends red.
+      # If this fails (expired token), carry on: the ctl and inbox sources are then
+      # marked failed in runs, the others still ingest, and the job still ends red.
       - name: Check out the records repo (read-only token)
         uses: actions/checkout@v7
         continue-on-error: true
@@ -40,4 +43,5 @@ jobs:
         env:
           HUB_DB_URL: ${{ secrets.HUB_DB_URL }}
           TODOIST_TOKEN: ${{ secrets.TODOIST_TOKEN }}
+          GCAL_ICS_URL: ${{ secrets.GCAL_ICS_URL }}
           CTL_RECORDS_DIR: ${{ github.workspace }}/ctl-records
