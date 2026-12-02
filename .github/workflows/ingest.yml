@@ -30,7 +30,9 @@ jobs:
         uses: actions/checkout@v7
         continue-on-error: true
         with:
-          repository: mattlim-fl/records
+          # Still ctl-records on GitHub: the rename to records (2f69810) never happened.
+          # After a rename this keeps working through GitHub's redirect.
+          repository: mattlim-fl/ctl-records
           token: ${{ secrets.CTL_RECORDS_TOKEN }}
           path: ctl-records
           persist-credentials: false
