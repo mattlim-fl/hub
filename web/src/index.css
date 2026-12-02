@@ -1,0 +1,55 @@
+/* Quiet, exact, a morning glance. Colour only for status: amber overdue, red failed.
+   Source Serif 4 for the date and headings, Inter for everything read. One column, phone first. */
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #141413); --ink: light-dark(#151515, #ecebe7); --soft: light-dark(#5d5d58, #a3a29c);
+  --line: light-dark(#e4e3de, #2c2c2a); --panel: light-dark(#f5f4f0, #1c1c1a);
+  --wait: light-dark(#9a5b00, #f0b54a); --alert: light-dark(#b3261e, #ff8a80); --link: light-dark(#1f5f8b, #8cc4ec);
+}
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 Inter, system-ui, sans-serif; overflow-x: clip }
+main { max-width: 680px; margin: 0 auto;
+  padding: max(clamp(20px, 4vw, 48px), env(safe-area-inset-top)) max(5vw, 16px, env(safe-area-inset-right)) 64px max(5vw, 16px, env(safe-area-inset-left)) }
+h1, h2 { font-family: "Source Serif 4", Georgia, serif; font-weight: 600; line-height: 1.05; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(32px, 8vw, 44px) }
+h2 { font-size: 22px; margin: 40px 0 12px; padding-top: 16px; border-top: 1px solid var(--line) }
+.sub { color: var(--soft); margin: 8px 0 0; font-size: 15px }
+ol, ul.tasks { list-style: none; margin: 0; padding: 0 }
+.ev { display: grid; grid-template-columns: 5.2em minmax(0, 1fr); gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.ev:last-child, .task:last-child { border-bottom: 0 }
+.t { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; line-height: 1.2 }
+.t small { display: block; font-size: 13px; font-weight: 400; color: var(--soft) }
+.ev.past { color: var(--soft) }
+.what { font-size: 17px; font-weight: 500; line-height: 1.35; padding-top: 2px }
+.what span { display: block; font-size: 14px; font-weight: 400; color: var(--soft) }
+.task { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.task .meta { font-size: 14px; color: var(--soft); text-align: right; max-width: 11em }
+.task .meta span { white-space: nowrap }
+.late { color: var(--wait); font-weight: 500 }
+.bad { color: var(--alert); font-weight: 500 }
+a { color: inherit; text-decoration-color: var(--line); text-underline-offset: 3px }
+a:hover { text-decoration-color: currentColor }
+a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--link); outline-offset: 2px }
+.empty { color: var(--soft); margin: 0 }
+.note { font-size: 14px; color: var(--soft); margin: 0 0 12px }
+.brief { font-size: 16.5px }
+.brief h1, .brief h2, .brief h3 { font-family: Inter, system-ui, sans-serif; font-size: 17px; font-weight: 600; margin: 24px 0 6px; padding: 0; border: 0 }
+.brief p, .brief ul, .brief ol { margin: 0 0 12px }
+.brief ul, .brief ol { padding-left: 1.2em; list-style: revert }
+.brief a { color: var(--link) }
+.brief pre { overflow-x: auto; background: var(--panel); padding: 12px; border-radius: 6px }
+.brief code { overflow-wrap: anywhere }
+.brief table { border-collapse: collapse; display: block; overflow-x: auto }
+.brief td, .brief th { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left }
+.fresh { margin-top: 48px; font-size: 13px; color: var(--soft) }
+.fresh ul { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 18px }
+button { font: inherit; font-weight: 500; min-height: 44px; padding: 0 18px; border-radius: 6px; border: 1px solid var(--ink);
+  background: var(--ink); color: var(--bg); cursor: pointer }
+button:disabled { opacity: .6 }
+button.quiet { background: none; color: var(--soft); border-color: var(--line) }
+.signout { margin-top: 32px }
+.login form { display: grid; gap: 10px; margin-top: 24px; max-width: 360px }
+.login label { font-size: 14px; color: var(--soft) }
+input { font: inherit; font-size: 16px; min-height: 44px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); color: var(--ink) }
+#code { letter-spacing: .2em; font-variant-numeric: tabular-nums }
+@media (prefers-reduced-motion: no-preference) { section { animation: in .35s ease-out both } @keyframes in { from { opacity: 0; transform: translateY(4px) } } }

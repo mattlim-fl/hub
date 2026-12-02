@@ -1,0 +1,18 @@
+# The Hub web app (web/). Netlify builds it on every push to main.
+# VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY are set in Netlify's site settings, not here.
+[build]
+  base = "web"
+  command = "npm ci && npm test && npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "24"
+
+# Personal app: keep it out of search engines, out of other sites' frames, and send no referrer.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
