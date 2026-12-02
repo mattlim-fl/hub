@@ -1,0 +1,20 @@
+# Hub's Supabase settings that live in this repo. `supabase config push` changes only what's declared
+# here; everything else stays as set in the dashboard. Preview with `supabase config diff`.
+project_id = "hub"
+
+[auth]
+# The web app's address, and where sign-in links may return to. Set once the Netlify site exists.
+site_url = "http://localhost:5173"
+additional_redirect_urls = ["http://localhost:5173"]
+# Access tokens last an hour and are refreshed in the background; refresh tokens don't expire on their
+# own, so a login lasts until Matt signs out.
+jwt_expiry = 3600
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+# On until Matt's user exists; then off, so no other account can ever be made.
+enable_signup = true
+
+[auth.email]
+otp_length = 6
+otp_expiry = 3600
+
