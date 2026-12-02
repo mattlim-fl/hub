@@ -11,8 +11,11 @@
 
 Republish whenever this file changes.
 
+## Checked
+
+- RLS: `supabase_read_only_user`, the role Hub read's queries run as, has `bypassrls` and `pg_read_all_data` on the Hub (checked 2 Dec), so it reads `outputs`, `runs` and `current_items` with no extra policy.
+
 ## Not checked from Claude Code
 
 - The exact shape of `execute_sql`'s answer through the artifact runtime. The page accepts Supabase's usual text answer (JSON rows inside `<untrusted-data-…>` tags), a bare JSON array, or an object holding either. If it can't read the answer, it says so on the page rather than showing nothing.
-- Whether the read-only user can read `outputs` and `runs` through RLS. If not, add a select policy for its role (spec, "Schema").
 - Whether the connector marks `execute_sql` as a write. If it does, the page falls back from a watch to a plain call every 5 minutes.
