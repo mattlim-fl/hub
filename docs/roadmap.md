@@ -10,8 +10,7 @@ Half built (PR #1: schema, Todoist and records ingest, the daily workflow). To f
 2. Google calendar as a source.
 3. The inbox in `records/inbox/`, and ingest polling through the morning.
 4. The brief job writes its output to the inbox.
-5. Phone check first: a ten-line artifact page that reads Hub read in the Claude mobile app. If it can't, rethink the view before building it.
-6. The brief view.
+5. The Hub web app (Netlify, Matt's login), with the brief view as its first page. Replaces the artifact plan (Matt, 2 Dec: "I think hub will just be a web app").
 
 Done when: the PRD's success test (two weeks reading the brief in the Hub, nothing missing).
 

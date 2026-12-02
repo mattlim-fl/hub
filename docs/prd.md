@@ -12,7 +12,7 @@ One platform with a global view of everything Matt needs, read on his phone or d
 
 - **Sources stay the source of truth.** Todoist for tasks, Google for calendar, Strava for training, records for builds. The Hub copies from them.
 - **Agents put their outputs into the Hub.** The brief, research articles, notes on training. Each is a new file in the records repo's inbox, never edited, which the Hub copies in. The Hub owns nothing; it can always be rebuilt.
-- **Views, not apps.** A brief view, later a health view, a projects view, an articles view: thin pages over the same store. A new view is a page, not a product.
+- **One web app, many views.** A brief view, later a health view, a projects view, an articles view: thin pages over the same store. A new view is a page, not a product.
 - **Read-only for now.** Actions (ticking off, re-dating, replying) stay in the original tools.
 - **Personal first, work later.** Work content will be included; what and how is scoped later. See [Work](#work-from-january).
 - **Adding a source is small and repeatable:** one ingest module and a view section, not a project.
