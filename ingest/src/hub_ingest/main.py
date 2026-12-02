@@ -1,0 +1,98 @@
+"""Entry point: one run per source, each isolated from the other's failure.
+
+The repo is public, so its Actions logs are too: stdout gets counts and error
+types only. Details (titles, paths, messages) go to runs.note in the database.
+"""
+
+import os
+import sys
+from collections.abc import Callable
+from pathlib import Path
+from typing import Protocol
+
+from . import ctl_records, todoist
+from .models import Item
+
+SECRET_ENV = ("HUB_DB_URL", "TODOIST_TOKEN", "CTL_RECORDS_TOKEN")
+NOTE_LIMIT = 1000
+
+Fetch = Callable[[], tuple[list[Item], str | None]]
+
+
+class RunWriter(Protocol):
+    def start_run(self, source: str) -> int: ...
+    def finish_ok(self, run_id: int, items: list[Item], note: str | None) -> None: ...
+    def finish_failed(self, run_id: int, note: str) -> None: ...
+
+
+def scrub(text: str, env: dict[str, str]) -> str:
+    """Remove any secret value from text before it's stored, and cap its length."""
+    for name in SECRET_ENV:
+        value = env.get(name)
+        if value:
+            text = text.replace(value, f"<{name}>")
+    return text[:NOTE_LIMIT]
+
+
+def run_source(writer: RunWriter, name: str, fetch: Fetch, env: dict[str, str]) -> bool:
+    """Record one run for one source. Returns True if it ended ok."""
+    try:
+        run_id = writer.start_run(name)
+    except Exception as exc:  # noqa: BLE001 - report and let the other source go ahead
+        print(f"{name}: could not start a run ({type(exc).__name__})")
+        return False
+    try:
+        items, note = fetch()
+        writer.finish_ok(run_id, items, note)
+        print(f"{name}: ok, {len(items)} items" + (" (with skips, see runs.note)" if note else ""))
+        return True
+    except Exception as exc:  # noqa: BLE001 - isolation is the point: record and move on
+        print(f"{name}: failed ({type(exc).__name__}), see runs.note for run {run_id}")
+        try:
+            writer.finish_failed(run_id, scrub(f"{type(exc).__name__}: {exc}", env))
+        except Exception as inner:  # noqa: BLE001
+            print(f"{name}: could not mark run {run_id} failed ({type(inner).__name__})")
+        return False
+
+
+def fetch_todoist(env: dict[str, str]) -> Fetch:
+    def fetch():
+        token = env.get("TODOIST_TOKEN")
+        if not token:
+            raise RuntimeError("TODOIST_TOKEN is not set")
+        return todoist.fetch(token), None
+
+    return fetch
+
+
+def fetch_ctl(env: dict[str, str]) -> Fetch:
+    def fetch():
+        items, skipped = ctl_records.collect(Path(env.get("CTL_RECORDS_DIR", "ctl-records")))
+        note = f"skipped {len(skipped)}: " + "; ".join(skipped) if skipped else None
+        return items, note
+
+    return fetch
+
+
+def run_all(writer: RunWriter, env: dict[str, str]) -> int:
+    results = [
+        run_source(writer, "todoist", fetch_todoist(env), env),
+        run_source(writer, "ctl", fetch_ctl(env), env),
+    ]
+    return 0 if all(results) else 1
+
+
+def main() -> None:
+    from .writer import Writer  # here, so tests of run_all don't need a database driver
+
+    env = dict(os.environ)
+    if not env.get("HUB_DB_URL"):
+        sys.exit("HUB_DB_URL is not set")
+    try:
+        writer = Writer(env["HUB_DB_URL"])
+    except Exception as exc:  # noqa: BLE001 - no database means no runs can be recorded
+        sys.exit(f"could not connect to the Hub database ({type(exc).__name__})")
+    try:
+        sys.exit(run_all(writer, env))
+    finally:
+        writer.close()

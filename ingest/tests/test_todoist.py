@@ -46,3 +46,33 @@ def test_task_in_both_lists_is_completed_once():
 def test_unknown_project_and_no_due():
     t = items_by_id()["t3"]
     assert t.project is None and t.due is None
+
+
+def test_fetch_follows_cursors_and_sends_bearer(monkeypatch):
+    import io
+    import urllib.parse
+
+    from hub_ingest import todoist
+
+    pages = {
+        ("projects", None): {"results": [{"id": "p1", "name": "Inbox"}], "next_cursor": None},
+        ("tasks", None): {"results": [{"id": "a", "content": "A"}], "next_cursor": "c2"},
+        ("tasks", "c2"): {"results": [{"id": "b", "content": "B"}], "next_cursor": None},
+        ("tasks/completed/by_completion_date", None): {"items": [], "next_cursor": None},
+    }
+    seen = []
+
+    def fake_urlopen(req, timeout):
+        url = urllib.parse.urlparse(req.full_url)
+        query = urllib.parse.parse_qs(url.query)
+        path = url.path.removeprefix("/api/v1/")
+        seen.append((req.get_method(), path, req.get_header("Authorization"), query))
+        return io.BytesIO(json.dumps(pages[(path, query.get("cursor", [None])[0])]).encode())
+
+    monkeypatch.setattr(todoist.urllib.request, "urlopen", fake_urlopen)
+    items = todoist.fetch("tok", now=datetime(2026, 12, 2, 5, 20, tzinfo=UTC))
+    assert [i.external_id for i in items] == ["a", "b"]
+    assert all(m == "GET" and auth == "Bearer tok" for m, _, auth, _ in seen)
+    completed_query = next(q for _, p, _, q in seen if p.startswith("tasks/completed"))
+    assert completed_query["since"] == ["2026-11-25T05:20:00Z"]
+    assert completed_query["until"] == ["2026-12-02T05:20:00Z"]
