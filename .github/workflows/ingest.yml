@@ -23,11 +23,11 @@ jobs:
 
       # If this fails (expired token), carry on: the ctl source is then marked
       # failed in runs, Todoist still ingests, and the job still ends red.
-      - name: Check out ctl-records (read-only token)
+      - name: Check out the records repo (read-only token)
         uses: actions/checkout@v7
         continue-on-error: true
         with:
-          repository: mattlim-fl/ctl-records
+          repository: mattlim-fl/records
           token: ${{ secrets.CTL_RECORDS_TOKEN }}
           path: ctl-records
           persist-credentials: false

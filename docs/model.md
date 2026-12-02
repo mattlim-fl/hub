@@ -31,7 +31,7 @@ Plus the basics: space, goal, status, next step, waiting on, sources.
 
 **Build projects** also run ctl: its templates, guards, explain-backs and impact check. ctl stays a build kit, not a life-admin tool.
 
-**Where projects live:** one folder per project in the records repo (today `ctl-records`; to be renamed `records`). Plain files, version history, agents edit them. The Hub copies them into Supabase so Matt reads them in a Hub view; to change one, he tells an agent. Work projects live in the firm's systems.
+**Where projects live:** one folder per project in the records repo (`records`, renamed from `ctl-records` on 2 Dec). Plain files, version history, agents edit them. The Hub copies them into Supabase so Matt reads them in a Hub view; to change one, he tells an agent. Work projects live in the firm's systems.
 
 ## Knowledge
 

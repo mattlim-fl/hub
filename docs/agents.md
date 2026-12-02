@@ -52,7 +52,7 @@ Work and personal are sealed (see [prd.md, Work](prd.md#work-from-january)). Tim
 
 - **Work → Hub:** a times-only summary through a narrow inbox lane: busy blocks and deadlines, fixed fields, no free text. Later, if the firm allows.
 - **Hub → work:** a times-only view of personal commitments ("leave by 17:30", "out Friday afternoon"), so work plans around them without knowing why. Later.
-- **ctl:** the kit, yes. `ctl-records`, no: work project records stay in the firm's systems.
+- **ctl:** the kit, yes. `records`, no: work project records stay in the firm's systems.
 - Work Claude never reads the Hub's content: no health, family, money or personal tasks in the firm's account.
 
 ## Shared context

@@ -2,14 +2,14 @@
 
 How the Hub is built. What it's for, and what counts as success, is in [prd.md](prd.md).
 
-Status: 2 Dec 2026. Items, runs and the Todoist and ctl-records ingest are built (PR #1). The calendar, the inbox, outputs and the brief view are next. Built as a ctl project.
+Status: 2 Dec 2026. Items, runs and the Todoist and records ingest are built (PR #1). The calendar, the inbox, outputs and the brief view are next. Built as a ctl project.
 
 ## Shape
 
 ```
 Sources                    Data layer                            Views and readers
 Todoist, Google calendar,  ingest (Python, GitHub Actions) →     brief view (artifact page, phone first)
-ctl-records                Supabase: items, outputs, runs   →    agents (Hub read connector)
+records                Supabase: items, outputs, runs   →    agents (Hub read connector)
 Agent outputs (inbox/)  ─┘
 ```
 
@@ -97,7 +97,7 @@ GitHub Actions (`.github/workflows/ingest.yml`): daily at 05:20 UTC and by hand,
 1. A `runs` row per source.
 2. **Todoist** (built): open tasks, and tasks completed in the last 7 days, as `kind: task`. Read calls only.
 3. **Google calendar** (next): the next 14 days from the calendar's secret iCal address, as `kind: event`. One secret address per calendar; the dead "Personal" calendar isn't included.
-4. **ctl-records** (built): checked out read-only. Each `change.md` as `kind: change` (template, stage, status, `needs_you`), and each project's newest pull note as `kind: pull_note`.
+4. **records** (built): checked out read-only. Each `change.md` as `kind: change` (template, stage, status, `needs_you`), and each project's newest pull note as `kind: pull_note`.
 5. **Inbox** (next): new files in `inbox/` into `outputs`.
 6. Each run `ok` with `items_seen`, or `failed` with a note. A failed source keeps its last good data in `current_items`, and doesn't stop the others. The workflow fails visibly (GitHub emails) if any source failed.
 
@@ -110,7 +110,7 @@ Parsing is pure functions with fixture tests; only the edges touch the network.
 | `HUB_DB_URL` | Connection string for `hub_ingest` (Supabase pooler) | the writer role only |
 | `TODOIST_TOKEN` | Todoist API token | can't be read-only; the code only calls read endpoints. Known gap. |
 | `GCAL_ICS_URL` | The calendar's secret iCal address | read-only by nature; treat as a password |
-| `CTL_RECORDS_TOKEN` | Fine-grained GitHub token | read-only contents, `ctl-records` only |
+| `CTL_RECORDS_TOKEN` | Fine-grained GitHub token | read-only contents, `records` only |
 
 ## The brief view
 

@@ -1,6 +1,6 @@
 # Hub
 
-Matt's personal data layer. One place with a global view of everything he needs: code copies his tools (Todoist, Google calendar, ctl-records) into Supabase, agents add their outputs (starting with the daily brief), and views show it on phone and desktop.
+Matt's personal data layer. One place with a global view of everything he needs: code copies his tools (Todoist, Google calendar, records) into Supabase, agents add their outputs (starting with the daily brief), and views show it on phone and desktop.
 
 How everything fits: [docs/model.md](docs/model.md). What the Hub is and why: [docs/prd.md](docs/prd.md). How it's built: [docs/spec.md](docs/spec.md). Who does what: [docs/agents.md](docs/agents.md). Built as a ctl project.
 

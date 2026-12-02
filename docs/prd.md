@@ -4,13 +4,13 @@ Status: draft, 2 Dec 2026, from an interview with Matt. The how is in [spec.md](
 
 ## Problem
 
-Matt's Claude setup works: scheduled jobs run the daily brief, the shutdown, news and research. But it's clunky. Each job delivers to its own chat, data lives in Todoist, Google, Notion, Strava and ctl-records, and there's no single place to see what matters today. Each new need means another job and another place to look.
+Matt's Claude setup works: scheduled jobs run the daily brief, the shutdown, news and research. But it's clunky. Each job delivers to its own chat, data lives in Todoist, Google, Notion, Strava and records, and there's no single place to see what matters today. Each new need means another job and another place to look.
 
 ## What the Hub is
 
 One platform with a global view of everything Matt needs, read on his phone or desktop. It grows by connecting things.
 
-- **Sources stay the source of truth.** Todoist for tasks, Google for calendar, Strava for training, ctl-records for builds. The Hub copies from them.
+- **Sources stay the source of truth.** Todoist for tasks, Google for calendar, Strava for training, records for builds. The Hub copies from them.
 - **Agents put their outputs into the Hub.** The brief, research articles, notes on training. These are the only data the Hub owns, and they're append-only.
 - **Views, not apps.** A brief view, later a health view, a projects view, an articles view: thin pages over the same store. A new view is a page, not a product.
 - **Read-only for now.** Actions (ticking off, re-dating, replying) stay in the original tools.
@@ -32,7 +32,7 @@ The brief view shows, for today:
 - anything time-sensitive: the brief's own judgement (slipping tasks, chases due, emails that need Matt)
 
 Behind it:
-- **Sources:** Todoist, Google calendar (personal), ctl-records.
+- **Sources:** Todoist, Google calendar (personal), records.
 - **Outputs:** the daily brief, written by the existing brief job.
 
 ## Success
