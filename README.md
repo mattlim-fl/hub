@@ -1,8 +1,8 @@
 # Hub
 
-Matt's personal data layer. Code pulls from his tools (Todoist, ctl records; later Notion and calendar) into one Supabase database each morning. The daily brief, a dashboard and agents read from it, read-only.
+Matt's personal data layer. One place with a global view of everything he needs: code copies his tools (Todoist, Google calendar, ctl-records) into Supabase, agents add their outputs (starting with the daily brief), and views show it on phone and desktop.
 
-The spec is [docs/spec.md](docs/spec.md). Built as a ctl project.
+What it is and why: [docs/prd.md](docs/prd.md). How it's built: [docs/spec.md](docs/spec.md). Built as a ctl project.
 
 ## Working on it
 

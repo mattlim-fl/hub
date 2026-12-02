@@ -1,96 +1,105 @@
 # Hub: spec v0
 
-A personal data layer. Code pulls from Matt's tools into one Supabase database every morning; the daily brief, a dashboard and any agent read from it. ctl is one of its sources and doesn't know it exists.
+How the Hub is built. What it's for, and what counts as success, is in [prd.md](prd.md).
 
-Status: spec, 2 Dec 2026. Built as a ctl project.
-
-## Why
-
-- One place to look, on phone and desktop.
-- One brief across all agents, not one per job.
-- Agent context in a store agents read, not in Notion pages nobody reads in full.
+Status: 2 Dec 2026. Items, runs and the Todoist and ctl-records ingest are built (PR #1). The calendar, the inbox, outputs and the brief view are next. Built as a ctl project.
 
 ## Shape
 
 ```
-Sources                 Data layer                          Consumers
-Todoist, ctl records,   ingest (Python, GitHub Actions) →   daily brief (pushed)
-later Notion,           Supabase: items, runs          →    dashboard (artifact page)
-calendar                                                    agents (Hub read connector)
+Sources                    Data layer                            Views and readers
+Todoist, Google calendar,  ingest (Python, GitHub Actions) →     brief view (artifact page, phone first)
+ctl-records                Supabase: items, outputs, runs   →    agents (Hub read connector)
+Agent outputs (inbox/)  ─┘
 ```
 
-Claude is only ever a consumer. Nothing writes to the database except the ingest code.
+Nothing writes to the database except the ingest code. Agents never touch the database: they drop a file in `inbox/`, and ingest copies it in.
 
 ## Rules
 
-1. **A copy, never the source of truth.** Data flows one way: source → Hub. Changes go back to the source (Todoist, ctl, Notion), never into the Hub. No sync logic.
-2. **A small schema.** Two tables. Add a column only when a consumer needs it.
-3. **Sealed.** This is Matt's personal project's store. No client or firm data, not even titles. Work records from January live in the firm's systems.
-4. **One writer.** The ingest code, through its own database role. Everything else reads through a read-only connection.
-5. **Start with two sources and one consumer.** Todoist and ctl records; the daily brief. Add the dashboard only if the brief gets better.
+1. **Sources stay the source of truth.** Data flows one way: source → Hub. Changes go back to the source, never into the Hub. No sync logic.
+2. **Agent outputs are the Hub's own, and append-only.** One new file per output; nothing is edited or deleted.
+3. **A small schema.** Three tables. Add a column only when a view needs it.
+4. **Sealed.** Matt's personal store. No client or firm data, not even titles.
+5. **One writer.** The ingest code, through its own database role. Everything else reads through a read-only connection.
+6. **A new source is one module and a view section.** If adding one needs more, the design is wrong.
 
 ## Repo layout
 
 ```
 supabase/migrations/   schema, as versioned migrations
 ingest/                Python (uv): one module per source, plus the writer
-.github/workflows/     the daily ingest schedule
-dashboard/             the dashboard page source, published as a claude.ai artifact (v1)
-docs/                  this spec
+inbox/                 agent outputs, one markdown file each (see below)
+views/brief/           the brief view page, published as a claude.ai artifact
+.github/workflows/     ingest: daily, on push to inbox/, and by hand
+docs/                  prd.md, spec.md
 ```
 
-## Schema v0 (first migration)
+## Schema
+
+### Built: `supabase/migrations/20261202000000_hub_v0.sql`
+
+`items`, `runs`, the `current_items` view, RLS on with the API roles revoked, and the `hub_ingest` writer role (no login until Matt sets a password outside the repo; select, insert and update on `items` and `runs`, no delete). The migration is the source of truth for the details.
+
+### Next migration: what the PRD's v0 adds
 
 ```sql
-create table items (
-  source            text not null,                 -- 'todoist' | 'ctl'; later 'notion', 'calendar'
-  external_id       text not null,                 -- the id in the source
-  kind              text not null,                 -- 'task' | 'change' | 'pull_note'; later 'event', 'page'
-  title             text not null,
-  status            text,                          -- the source's own status, as given
-  due               date,
-  project           text,                          -- the source's project or area
-  url               text,                          -- link back to the source of truth
-  extra             jsonb not null default '{}',   -- anything else the source gives
-  source_updated_at timestamptz,
-  last_seen_run     bigint,                        -- the last run that saw it
-  primary key (source, external_id)
+-- Calendar events need times, not just a due date.
+alter table items
+  add column starts_at timestamptz,
+  add column ends_at   timestamptz;
+
+-- What agents produce. Owned here, append-only.
+create table outputs (
+  id          text primary key,                   -- the inbox file path
+  kind        text not null,                      -- 'brief'; later 'article', 'note'
+  title       text not null,
+  body        text not null,                      -- markdown
+  produced_by text not null,                      -- the job's name
+  produced_at timestamptz not null,
+  tags        jsonb not null default '[]',
+  ingested_at timestamptz not null default now()
 );
 
-create table runs (
-  id          bigint generated always as identity primary key,
-  source      text not null,
-  started_at  timestamptz not null default now(),
-  finished_at timestamptz,
-  status      text not null default 'running',     -- running | ok | failed
-  items_seen  int,
-  note        text
-);
+alter table outputs enable row level security;
+revoke all on outputs from anon, authenticated;
 
--- What's true now: items the latest successful run of each source saw.
-create view current_items with (security_invoker = true) as
-select i.*
-from items i
-join (select source, max(id) as run from runs where status = 'ok' group by source) r
-  on r.source = i.source and i.last_seen_run = r.run;
-
-alter table items enable row level security;
-alter table runs  enable row level security;
+-- Insert only: append-only by permission, not by promise.
+grant select, insert on outputs to hub_ingest;
+create policy hub_ingest_select on outputs for select to hub_ingest using (true);
+create policy hub_ingest_insert on outputs for insert to hub_ingest with check (true);
 ```
 
-Nothing is deleted. An item that disappears from its source stops being seen and drops out of `current_items`.
+If the read-only connector can't read through RLS, add a select policy for its role rather than turning RLS off.
 
-The same migration creates the writer role, `hub_ingest`: select, insert and update on `items` and `runs`, nothing else, no delete. RLS has no policies for the public API roles, so the API exposes nothing. If the read-only connector can't read through RLS, add a select policy for its role rather than turning RLS off.
+## Agent outputs: the inbox
 
-## Ingest v0
+An agent writes one new markdown file per output and pushes it:
 
-GitHub Actions, daily at 05:20 UTC (06:20 in winter, 07:20 in summer: before the 06:48 London brief either way). Also runnable by hand (`workflow_dispatch`).
+```
+inbox/2026/12/2026-12-03T0648-daily-brief.md
+---
+kind: brief
+title: Brief, Thu 3 Dec
+produced_by: daily-brief
+produced_at: 2026-12-03T06:48:00Z
+tags: []
+---
+<the brief, in markdown>
+```
 
-1. Insert a `runs` row per source.
-2. **Todoist:** open tasks, and tasks completed in the last 7 days. Upsert as `kind: task` with due date, project, and priority and labels in `extra`. Read calls only.
-3. **ctl records:** check out `mattlim-fl/ctl-records` read-only. For each project there, upsert each `change.md` as `kind: change` (template, stage, status, `needs_you`) and the newest pull note as `kind: pull_note`. By ctl's sealing rule, only projects allowed in the personal store are in that repo.
-4. Mark each run `ok` with `items_seen`, or `failed` with a note. A failed source leaves its last good data in `current_items`. One source failing doesn't stop the other.
-5. The workflow fails visibly (GitHub emails on failure) if any source failed.
+Never edit or delete an existing file. Ingest upserts on `id` (the path) but never changes a row it has already stored. A file that doesn't parse is skipped and noted in the run, not guessed at.
+
+## Ingest
+
+GitHub Actions (`.github/workflows/ingest.yml`): daily at 05:20 UTC and by hand, **built**. Next: also on any push to `inbox/`, so a new brief shows within minutes.
+
+1. A `runs` row per source.
+2. **Todoist** (built): open tasks, and tasks completed in the last 7 days, as `kind: task`. Read calls only.
+3. **Google calendar** (next): the next 14 days from the calendar's secret iCal address, as `kind: event`. One secret address per calendar; the dead "Personal" calendar isn't included.
+4. **ctl-records** (built): checked out read-only. Each `change.md` as `kind: change` (template, stage, status, `needs_you`), and each project's newest pull note as `kind: pull_note`.
+5. **Inbox** (next): new files in `inbox/` into `outputs`.
+6. Each run `ok` with `items_seen`, or `failed` with a note. A failed source keeps its last good data in `current_items`, and doesn't stop the others. The workflow fails visibly (GitHub emails) if any source failed.
 
 Parsing is pure functions with fixture tests; only the edges touch the network.
 
@@ -98,21 +107,28 @@ Parsing is pure functions with fixture tests; only the edges touch the network.
 
 | Secret | What | Scope |
 |---|---|---|
-| `HUB_DB_URL` | Connection string for `hub_ingest` (Supabase pooler) | writes `items` and `runs` only |
-| `TODOIST_TOKEN` | Todoist API token | Todoist tokens can't be read-only; the code only calls read endpoints. Known gap. |
+| `HUB_DB_URL` | Connection string for `hub_ingest` (Supabase pooler) | the writer role only |
+| `TODOIST_TOKEN` | Todoist API token | can't be read-only; the code only calls read endpoints. Known gap. |
+| `GCAL_ICS_URL` | The calendar's secret iCal address | read-only by nature; treat as a password |
 | `CTL_RECORDS_TOKEN` | Fine-grained GitHub token | read-only contents, `ctl-records` only |
 
-## Consumers
+## The brief view
 
-- **v0, daily brief.** Week 1: add one section from the Hub (ctl Changes that need Matt). Week 2: if the Hub's task counts match Todoist's, switch the brief's task sections to the Hub.
-- **v1, dashboard.** A page in `dashboard/`, published as a claude.ai artifact, reading `current_items` through Hub read. Opens in the Claude app on the phone; installable as a desktop app on the Mac.
-- **Agents.** Any chat or job with Hub read can answer "what's on my plate" without being told.
+A page in `views/brief/`, published as a claude.ai artifact, phone first. It reads through Hub read and shows, for today:
 
-Hub read: `https://mcp.supabase.com/mcp?project_ref=nyixfpuwkxqbfjkzcxww&read_only=true&features=database` (project-scoped, queries run as a read-only Postgres user). The account-wide Supabase connector is never attached to anything Hub-related.
+- the latest `outputs` row with `kind: brief`
+- today's events from `current_items`, in time order
+- tasks due today or overdue from `current_items`
 
-## Done for v0
+It reads only. Links go to the source (the Todoist task, the calendar event). Republished whenever its source changes.
 
-The brief has run from the Hub for a week with nothing missing that it used to show, and at least one thing it couldn't show before.
+## The brief job
+
+The existing Daily brief scheduled task keeps doing what it does, and also writes its output to `inbox/` in this repo and pushes. Its environment needs this repo; it needs nothing else new. Week 1 it still sends a one-line push, now linking to the brief view.
+
+## Access
+
+Hub read: `https://mcp.supabase.com/mcp?project_ref=nyixfpuwkxqbfjkzcxww&read_only=true&features=database` (project-scoped, queries run as a read-only Postgres user). Used by the brief view and agents. The account-wide Supabase connector is never attached to anything Hub-related.
 
 ## Setup
 
@@ -120,11 +136,9 @@ The brief has run from the Hub for a week with nothing missing that it used to s
 - [x] This repo
 - [ ] Hub read connector in claude.ai (Matt)
 - [ ] GitHub Actions secrets (Matt, after the migration creates `hub_ingest`)
+- [ ] The brief job's environment includes this repo
 
 ## Open
 
-- Name.
-- v1 sources: which Notion databases, and the Google calendar.
-- Gmail: probably never as a source; the brief reads it directly.
-- Muse: read access later, through Hub read only.
-- Retention: keep everything until it's a problem.
+- Agent outputs live in this code repo's `inbox/` for v0. Move them to a repo of their own if the code and the data start getting in each other's way.
+- A GitHub ruleset so agents can only add files under `inbox/`.
