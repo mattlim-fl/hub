@@ -41,6 +41,41 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   begin perform 1 from items; raise exception 'anon can read items';
   exception when insufficient_privilege then null; end;
+  begin perform 1 from outputs; raise exception 'anon can read outputs';
+  exception when insufficient_privilege then null; end;
+end $$;
+
+-- Migration 2: current_items carries the event times, and stays security_invoker.
+set role hub_ingest;
+update items set starts_at = '2026-12-03 09:00+00', ends_at = '2026-12-03 10:00+00'
+  where source = 'todoist' and external_id = '1';
+reset role;
+do $$ begin
+  if (select starts_at from current_items) <> '2026-12-03 09:00+00' then
+    raise exception 'current_items lacks starts_at';
+  end if;
+  if not exists (select 1 from pg_class where relname = 'current_items'
+                 and 'security_invoker=true' = any(reloptions)) then
+    raise exception 'current_items lost security_invoker';
+  end if;
+end $$;
+
+-- outputs: hub_ingest can insert, skip duplicates and read; never update or delete.
+set role hub_ingest;
+insert into outputs (id, kind, title, body, produced_by, produced_at)
+  values ('inbox/a.md', 'brief', 'A', 'body', 'test', now());
+insert into outputs (id, kind, title, body, produced_by, produced_at)
+  values ('inbox/a.md', 'brief', 'changed', 'x', 'test', now()) on conflict (id) do nothing;
+reset role;
+do $$ begin
+  if (select title from outputs where id = 'inbox/a.md') <> 'A' then
+    raise exception 'outputs row changed';
+  end if;
+  set local role hub_ingest;
+  begin update outputs set title = 'B'; raise exception 'update allowed on outputs';
+  exception when insufficient_privilege then null; end;
+  begin delete from outputs; raise exception 'delete allowed on outputs';
+  exception when insufficient_privilege then null; end;
 end $$;
 
 select 'migration checks passed' as result;
