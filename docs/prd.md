@@ -20,7 +20,7 @@ One platform with a global view of everything Matt needs, read on his phone or d
 ## Users
 
 - **Matt**, reading. Phone first.
-- **Agents**, writing their outputs in and reading the Hub for context, so nobody re-explains Matt's world.
+- **Agents**, writing their outputs in and reading the Hub for context, so nobody re-explains Matt's world. Who does what, and what each may touch: [agents.md](agents.md).
 
 ## v0: the brief in the Hub
 
