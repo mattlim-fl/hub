@@ -14,7 +14,7 @@ One platform with a global view of everything Matt needs, read on his phone or d
 - **Agents put their outputs into the Hub.** The brief, research articles, notes on training. These are the only data the Hub owns, and they're append-only.
 - **Views, not apps.** A brief view, later a health view, a projects view, an articles view: thin pages over the same store. A new view is a page, not a product.
 - **Read-only for now.** Actions (ticking off, re-dating, replying) stay in the original tools.
-- **Personal, sealed.** No work data in v0. Work comes later, decided once at the firm.
+- **Personal, sealed.** No work content, ever. See [Work](#work-from-january).
 - **Adding a source is small and repeatable:** one ingest module and a view section, not a project.
 
 ## Users
@@ -44,15 +44,29 @@ Two weeks after v0 is live, Matt reads the brief in the Hub and has stopped rely
 1. **Articles.** Research jobs (e.g. the Australian housing market) and the news brief write into the Hub as articles.
 2. **Health view.** Strava, plus Claude's notes on training.
 3. **Projects view.** ctl Changes and Notion projects in one list.
-4. **Work.** The work calendar and tasks: busy blocks, titles or nothing, decided once at the firm.
+4. **Work busy blocks,** if the firm allows. See [Work](#work-from-january).
 5. **Actions from views.** Tick off or re-date from the Hub, written back to the source tool, never into the Hub.
+
+## Work (from January)
+
+The Hub and everything personal stay sealed from work. Times and lessons can cross; content never does.
+
+- **Default:** nothing from work enters the Hub or any personal agent.
+- **Busy blocks, later.** If the firm allows it, Outlook publishes the work calendar as availability only: times, no titles or attendees. The Hub reads that feed like any other source, and the personal brief shows "Work: busy 09:00–12:00". Muse gets the same feed and nothing more.
+- **Two briefs.** A work brief lives in the firm's systems. The personal brief shows busy blocks only. Merging them would mean bringing work content across.
+- **Lessons go into ctl, not the Hub.** Written by Matt, in general terms, with no client names or specifics.
+- **ctl goes into work.** It's Matt's, published before he starts. Records for work projects stay in the firm's systems.
+- **Skills and style go with Matt.** Work context doesn't come back into his personal Claude's memory.
+- **This personal Claude account handles no work content,** including notes from client work, except in general terms.
+
+To decide at the firm: whether calendar publishing is allowed, and whether anything beyond busy blocks is ever worth it.
 
 ## Not doing
 
 - Replacing Todoist, Strava, Notion or Google. The Hub copies; it doesn't compete.
 - Editing data in the Hub.
 - Gmail as a source. The brief reads email itself and writes what matters as output.
-- Work data in v0.
+- Work content, at any stage.
 
 ## Open
 
