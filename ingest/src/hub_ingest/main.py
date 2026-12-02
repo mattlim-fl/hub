@@ -11,10 +11,10 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Protocol
 
-from . import ctl_records, todoist
+from . import calendar, ctl_records, todoist
 from .models import Item
 
-SECRET_ENV = ("HUB_DB_URL", "TODOIST_TOKEN", "CTL_RECORDS_TOKEN")
+SECRET_ENV = ("HUB_DB_URL", "TODOIST_TOKEN", "CTL_RECORDS_TOKEN", "GCAL_ICS_URL")
 NOTE_LIMIT = 1000
 
 Fetch = Callable[[], tuple[list[Item], str | None]]
@@ -69,6 +69,16 @@ def fetch_todoist(env: dict[str, str]) -> Fetch:
     return fetch
 
 
+def fetch_calendar(env: dict[str, str]) -> Fetch:
+    def fetch():
+        url = env.get("GCAL_ICS_URL")
+        if not url:
+            raise RuntimeError("GCAL_ICS_URL is not set")
+        return calendar.fetch(url), None
+
+    return fetch
+
+
 def fetch_ctl(env: dict[str, str]) -> Fetch:
     def fetch():
         items, skipped = ctl_records.collect(Path(env.get("CTL_RECORDS_DIR", "ctl-records")))
@@ -85,6 +95,7 @@ def fetch_ctl(env: dict[str, str]) -> Fetch:
 def run_all(writer: RunWriter, env: dict[str, str]) -> int:
     results = [
         run_source(writer, "todoist", fetch_todoist(env), env),
+        run_source(writer, "calendar", fetch_calendar(env), env),
         run_source(writer, "ctl", fetch_ctl(env), env),
     ]
     return 0 if all(results) else 1

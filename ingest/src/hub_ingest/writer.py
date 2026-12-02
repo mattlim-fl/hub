@@ -7,12 +7,13 @@ from .models import Item
 
 UPSERT = """
 insert into items (source, external_id, kind, title, status, due, project, url, extra,
-                   source_updated_at, last_seen_run)
-values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                   source_updated_at, starts_at, ends_at, last_seen_run)
+values (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
 on conflict (source, external_id) do update set
   kind = excluded.kind, title = excluded.title, status = excluded.status, due = excluded.due,
   project = excluded.project, url = excluded.url, extra = excluded.extra,
-  source_updated_at = excluded.source_updated_at, last_seen_run = excluded.last_seen_run
+  source_updated_at = excluded.source_updated_at, starts_at = excluded.starts_at,
+  ends_at = excluded.ends_at, last_seen_run = excluded.last_seen_run
 """
 
 
@@ -33,7 +34,7 @@ class Writer:
         """Upsert every item as seen by this run and mark it ok, all or nothing."""
         rows = [
             (i.source, i.external_id, i.kind, i.title, i.status, i.due, i.project, i.url,
-             Jsonb(i.extra), i.source_updated_at, run_id)
+             Jsonb(i.extra), i.source_updated_at, i.starts_at, i.ends_at, run_id)
             for i in items
         ]  # fmt: skip
         with self.conn.transaction(), self.conn.cursor() as cur:

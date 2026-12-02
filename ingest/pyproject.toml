@@ -4,8 +4,10 @@ version = "0.1.0"
 description = "Pulls Todoist and ctl records into the Hub database"
 requires-python = ">=3.12"
 dependencies = [
+    "icalendar>=7.3.2",
     "psycopg[binary]>=3.2",
     "pyyaml>=6.0",
+    "recurring-ical-events>=3.8.2",
 ]
 
 [project.scripts]

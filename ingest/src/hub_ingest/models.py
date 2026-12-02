@@ -16,6 +16,8 @@ class Item:
     url: str | None = None
     extra: dict = field(default_factory=dict)
     source_updated_at: datetime | None = None
+    starts_at: datetime | None = None  # events only
+    ends_at: datetime | None = None
 
 
 def dedupe(items: list[Item]) -> list[Item]:
