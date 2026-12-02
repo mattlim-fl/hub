@@ -29,7 +29,9 @@ One concept for everything: building the Hub and Christmas 2026 are both project
 
 Plus the basics: space, goal, status, next step, waiting on, sources.
 
-**Build projects** also run ctl: its templates, guards, explain-backs and impact check. ctl stays a build kit, not a life-admin tool.
+**Build projects** also run ctl: its templates, guards, explain-backs and impact check. **Life projects don't use ctl at all.** ctl acts only on projects it set up; life projects sit alongside them in `records` with their own small format (see [roadmap.md](roadmap.md)). ctl stays a build kit, not a life-admin tool.
+
+**Check back on** is a field in the project record. The Hub copies it, and the brief acts on whatever is due. The database never acts by itself.
 
 **Where projects live:** one folder per project in the records repo (`records`, renamed from `ctl-records` on 2 Dec). Plain files, version history, agents edit them. The Hub copies them into Supabase so Matt reads them in a Hub view; to change one, he tells an agent. Work projects live in the firm's systems.
 
