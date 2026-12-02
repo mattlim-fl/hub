@@ -37,8 +37,9 @@ ol,ul.tasks{list-style:none;margin:0;padding:0}
 .ev.past{color:var(--soft)}
 .what{font-size:17px;font-weight:500;line-height:1.35;padding-top:2px}
 .what span{display:block;font-size:14px;font-weight:400;color:var(--soft)}
-.task{display:flex;gap:12px;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
-.task .meta{font-size:14px;color:var(--soft);white-space:nowrap}
+.task{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line)}
+.task .meta{font-size:14px;color:var(--soft);text-align:right;max-width:11em}
+.task .meta span{white-space:nowrap}
 .late{color:var(--wait);font-weight:500}
 a{color:inherit;text-decoration-color:var(--line);text-underline-offset:3px}
 a:hover{text-decoration-color:currentColor}
@@ -186,8 +187,8 @@ select json_build_object(
       const when = late
         ? `<span class="late">overdue, ${esc(fmt(dateOnly(t.due), {day: "numeric", month: "short"}))}</span>`
         : "today";
-      const proj = t.project ? `${esc(t.project)} · ` : "";
-      return `<li class="task"><span>${title}</span><span class="meta">${proj}${when}</span></li>`;
+      const proj = t.project ? `<span>${esc(t.project)}</span> · ` : "";
+      return `<li class="task"><span>${title}</span><span class="meta">${proj}<span>${when}</span></span></li>`;
     });
     $("tasks").innerHTML = `<ul class="tasks">${rows.join("")}</ul>`;
   }
