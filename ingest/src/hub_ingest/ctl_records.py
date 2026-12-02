@@ -8,7 +8,7 @@ import yaml
 
 from .models import Item
 
-REPO_URL = "https://github.com/mattlim-fl/ctl-records/blob/main/"
+REPO_URL = "https://github.com/mattlim-fl/records/blob/main/"
 # Pull notes are YYYY-MM-DD-HHMM.md; some older ones are YYYY-MM-DD.md.
 PULL_NOTE_NAME = re.compile(r"^(\d{4}-\d{2}-\d{2})(?:-(\d{4}))?\.md$")
 
