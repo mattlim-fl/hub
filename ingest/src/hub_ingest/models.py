@@ -26,3 +26,16 @@ def dedupe(items: list[Item]) -> list[Item]:
     for item in items:
         by_key[(item.source, item.external_id)] = item
     return list(by_key.values())
+
+
+@dataclass(frozen=True)
+class Output:
+    """One row of the outputs table: an agent's output, from a file in the records inbox."""
+
+    id: str  # the file's path in the records repo, inbox/...
+    kind: str
+    title: str
+    body: str
+    produced_by: str
+    produced_at: datetime
+    tags: list[str] = field(default_factory=list)

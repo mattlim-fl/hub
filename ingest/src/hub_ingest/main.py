@@ -7,22 +7,34 @@ types only. Details (titles, paths, messages) go to runs.note in the database.
 import os
 import sys
 import urllib.parse
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
-from . import calendar, ctl_records, todoist
-from .models import Item
+from . import calendar, ctl_records, inbox, todoist
+from .models import Item, Output
 
 SECRET_ENV = ("HUB_DB_URL", "TODOIST_TOKEN", "CTL_RECORDS_TOKEN", "GCAL_ICS_URL")
 NOTE_LIMIT = 1000
 
-Fetch = Callable[[], tuple[list[Item], str | None]]
+
+class Fetched(NamedTuple):
+    """What one source's fetch hands the writer."""
+
+    items: list[Item]
+    note: str | None = None
+    outputs: Sequence[Output] = ()
+
+
+Fetch = Callable[[], Fetched]
 
 
 class RunWriter(Protocol):
     def start_run(self, source: str) -> int: ...
-    def finish_ok(self, run_id: int, items: list[Item], note: str | None) -> None: ...
+    def output_ids(self) -> set[str]: ...
+    def finish_ok(
+        self, run_id: int, items: list[Item], note: str | None, outputs: Sequence[Output] = ()
+    ) -> None: ...
     def finish_failed(self, run_id: int, note: str) -> None: ...
 
 
@@ -46,9 +58,11 @@ def run_source(writer: RunWriter, name: str, fetch: Fetch, env: dict[str, str]) 
         print(f"{name}: could not start a run ({type(exc).__name__})")
         return False
     try:
-        items, note = fetch()
-        writer.finish_ok(run_id, items, note)
-        print(f"{name}: ok, {len(items)} items")
+        got = fetch()
+        note = scrub(got.note, env) if got.note else None
+        writer.finish_ok(run_id, got.items, note, got.outputs)
+        flag = ", see runs.note" if note else ""
+        print(f"{name}: ok, {len(got.items)} items, {len(got.outputs)} new outputs{flag}")
         return True
     except Exception as exc:  # noqa: BLE001 - isolation is the point: record and move on
         print(f"{name}: failed ({type(exc).__name__}), see runs.note for run {run_id}")
@@ -64,7 +78,7 @@ def fetch_todoist(env: dict[str, str]) -> Fetch:
         token = env.get("TODOIST_TOKEN")
         if not token:
             raise RuntimeError("TODOIST_TOKEN is not set")
-        return todoist.fetch(token), None
+        return Fetched(todoist.fetch(token))
 
     return fetch
 
@@ -74,7 +88,7 @@ def fetch_calendar(env: dict[str, str]) -> Fetch:
         url = env.get("GCAL_ICS_URL")
         if not url:
             raise RuntimeError("GCAL_ICS_URL is not set")
-        return calendar.fetch(url), None
+        return Fetched(calendar.fetch(url))
 
     return fetch
 
@@ -87,7 +101,19 @@ def fetch_ctl(env: dict[str, str]) -> Fetch:
             # would drop them from current_items silently. A failed run keeps the last
             # good ctl data visible and turns the workflow red.
             raise ValueError(f"{len(skipped)} unreadable: " + "; ".join(skipped))
-        return items, None
+        return Fetched(items)
+
+    return fetch
+
+
+def fetch_inbox(env: dict[str, str], writer: RunWriter) -> Fetch:
+    def fetch():
+        root = Path(env.get("CTL_RECORDS_DIR", "ctl-records"))
+        outputs, skipped = inbox.collect(root, writer.output_ids())
+        # Unlike ctl, a bad file doesn't fail the run: outputs aren't tied to runs, so
+        # nothing already stored disappears. The skip is named in the note instead.
+        note = f"{len(skipped)} skipped: " + "; ".join(skipped) if skipped else None
+        return Fetched([], note, outputs)
 
     return fetch
 
@@ -97,6 +123,7 @@ def run_all(writer: RunWriter, env: dict[str, str]) -> int:
         run_source(writer, "todoist", fetch_todoist(env), env),
         run_source(writer, "calendar", fetch_calendar(env), env),
         run_source(writer, "ctl", fetch_ctl(env), env),
+        run_source(writer, "inbox", fetch_inbox(env, writer), env),
     ]
     return 0 if all(results) else 1
 

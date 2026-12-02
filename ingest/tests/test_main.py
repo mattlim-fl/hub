@@ -1,11 +1,16 @@
-from hub_ingest.main import fetch_calendar, run_all, run_source, scrub
+from pathlib import Path
+
+from hub_ingest.main import Fetched, fetch_calendar, fetch_inbox, run_all, run_source, scrub
 from hub_ingest.models import Item
+
+INBOX_ROOT = Path(__file__).parent / "fixtures" / "records-inbox"
 
 
 class FakeWriter:
-    def __init__(self):
+    def __init__(self, stored=()):
         self.runs = {}
         self.next_id = 1
+        self.stored = set(stored)
 
     def start_run(self, source):
         run_id = self.next_id
@@ -13,8 +18,13 @@ class FakeWriter:
         self.runs[run_id] = {"source": source, "status": "running"}
         return run_id
 
-    def finish_ok(self, run_id, items, note):
+    def output_ids(self):
+        return set(self.stored)
+
+    def finish_ok(self, run_id, items, note, outputs=()):
         self.runs[run_id].update(status="ok", items=len(items), note=note)
+        if outputs:
+            self.runs[run_id]["outputs"] = [o.id for o in outputs]
 
     def finish_failed(self, run_id, note):
         self.runs[run_id].update(status="failed", note=note)
@@ -29,7 +39,7 @@ def by_source(w):
 
 def test_ok_run():
     w = FakeWriter()
-    assert run_source(w, "ctl", lambda: ([ITEM], None), {}) is True
+    assert run_source(w, "ctl", lambda: Fetched([ITEM]), {}) is True
     assert w.runs[1] == {"source": "ctl", "status": "ok", "items": 1, "note": None}
 
 
@@ -46,14 +56,16 @@ def test_failure_is_recorded_with_secret_scrubbed():
 
 
 def test_one_source_failing_does_not_stop_the_other(tmp_path):
-    # No TODOIST_TOKEN or GCAL_ICS_URL, so those fail; ctl reads an empty but valid checkout.
+    # No TODOIST_TOKEN or GCAL_ICS_URL, so those fail; the records checkout is empty but valid.
     (tmp_path / "projects").mkdir()
+    (tmp_path / "inbox").mkdir()
     w = FakeWriter()
     assert run_all(w, {"CTL_RECORDS_DIR": str(tmp_path)}) == 1
     assert {s: r["status"] for s, r in by_source(w).items()} == {
         "todoist": "failed",
         "calendar": "failed",
         "ctl": "ok",
+        "inbox": "ok",
     }
 
 
@@ -67,6 +79,7 @@ def test_missing_ctl_checkout_fails_only_ctl(tmp_path, monkeypatch):
         "todoist": "ok",
         "calendar": "ok",
         "ctl": "failed",
+        "inbox": "failed",  # same checkout, so the same cause
     }
 
 
@@ -102,3 +115,17 @@ def test_calendar_address_is_scrubbed_from_a_failed_run(monkeypatch):
     run_source(w, "calendar", fetch_calendar(env), env)
     assert "private-abc123" not in w.runs[1]["note"]
     assert "<GCAL_ICS_URL>" in w.runs[1]["note"]
+
+
+def test_inbox_run_stays_ok_with_skips_named_and_inserts_only_new():
+    stored = {"inbox/2026/11/2026-11-30T0648-daily-brief.md"}
+    w = FakeWriter(stored)
+    env = {"CTL_RECORDS_DIR": str(INBOX_ROOT)}
+    assert run_source(w, "inbox", fetch_inbox(env, w), env) is True
+    run = w.runs[1]
+    assert run["status"] == "ok"
+    assert run["outputs"] == [
+        "inbox/2026/12/2026-12-03T0648-daily-brief.md",
+        "inbox/2026/12/2026-12-03T1200-research.md",
+    ]
+    assert run["note"].startswith("4 skipped: ") and "0700-naive.md" in run["note"]
