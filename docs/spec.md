@@ -2,7 +2,7 @@
 
 How the Hub is built. What it's for, and what counts as success, is in [prd.md](prd.md).
 
-Status: 2 Dec 2026. Items, runs and the Todoist and records ingest are built (PR #1). The calendar, the inbox, outputs and the brief view are next. Built as a ctl project.
+Status: 2 Dec 2026. Built: items, runs, outputs; Todoist, Google calendar, records and inbox ingest; the morning schedule; the brief view page. Next: the brief job writes to the inbox, and the phone check (roadmap, Now). Built as a ctl project.
 
 ## Shape
 
@@ -30,7 +30,7 @@ Nothing writes to the database except the ingest code. Agents never touch the da
 supabase/migrations/   schema, as versioned migrations
 ingest/                Python (uv): one module per source, plus the writer
 views/brief/           the brief view page, published as a claude.ai artifact
-.github/workflows/     ingest: daily, every 10 minutes through the morning, and by hand
+.github/workflows/     ingest: every 10 minutes through the morning, and by hand
 docs/                  prd.md, spec.md
 ```
 
@@ -40,7 +40,7 @@ docs/                  prd.md, spec.md
 
 `items`, `runs`, the `current_items` view, RLS on with the API roles revoked, and the `hub_ingest` writer role (no login until Matt sets a password outside the repo; select, insert and update on `items` and `runs`, no delete). The migration is the source of truth for the details.
 
-### Next migration: what the PRD's v0 adds
+### Built: `supabase/migrations/20261202160000_events_outputs.sql`, what the PRD's v0 adds
 
 ```sql
 -- Calendar events need times, not just a due date.
@@ -69,6 +69,8 @@ create policy hub_ingest_select on outputs for select to hub_ingest using (true)
 create policy hub_ingest_insert on outputs for insert to hub_ingest with check (true);
 ```
 
+The migration also re-creates `current_items`: Postgres fixes a view's `select i.*` to the columns that existed when it was made, so without that the view would never carry the event times.
+
 If the read-only connector can't read through RLS, add a select policy for its role rather than turning RLS off.
 
 ## Agent outputs: the inbox
@@ -89,17 +91,17 @@ tags: []
 <the brief, in markdown>
 ```
 
-Never edit or delete an existing file. Ingest upserts on `id` (the path) but never changes a row it has already stored. A file that doesn't parse is skipped and noted in the run, not guessed at.
+Never edit or delete an existing file. The id is the file's path in the records repo (`inbox/2026/12/…md`). Ingest reads only files not already stored and inserts them (`on conflict do nothing`; hub_ingest has no update grant on `outputs`), so an edited file changes nothing. A file that doesn't parse is skipped and named in the run's note, not guessed at; the run stays `ok`, since outputs aren't tied to runs and nothing stored disappears. The format is in `inbox/README.md` in the records repo.
 
 ## Ingest
 
-GitHub Actions (`.github/workflows/ingest.yml`): daily at 05:20 UTC and by hand, **built**. Next: also every 10 minutes from 05:00 to 09:59 UTC, so a new brief shows soon after it's written. A push in the records repo can't trigger this repo's workflow without another token; polling through the morning is simpler.
+GitHub Actions (`.github/workflows/ingest.yml`): every 10 minutes from 05:00 to 09:59 UTC, so a new brief shows soon after it's written, and by hand. That window is also the daily run. A push in the records repo can't trigger this repo's workflow without another token; polling through the morning is simpler.
 
 1. A `runs` row per source.
 2. **Todoist** (built): open tasks, and tasks completed in the last 7 days, as `kind: task`. Read calls only.
-3. **Google calendar** (next): the next 14 days from the calendar's secret iCal address, as `kind: event`. One secret address per calendar; the dead "Personal" calendar isn't included.
+3. **Google calendar** (built): today and the next 14 days from the calendar's secret iCal address, as `source: calendar`, `kind: event`, one row per instance (recurring events expanded, cancelled ones dropped; all-day events run local midnight to midnight with `extra.all_day`). Links go to the day in Google Calendar: iCal gives no link to the event. Google's secret feed can lag the calendar by a few hours. One secret address per calendar; the dead "Personal" calendar isn't included.
 4. **records** (built): checked out read-only. Each `change.md` as `kind: change` (template, stage, status, `needs_you`), and each project's newest pull note as `kind: pull_note`.
-5. **Inbox** (next): new files in the records repo's `inbox/` into `outputs`.
+5. **Inbox** (built): new files in the records repo's `inbox/` into `outputs`.
 6. Each run `ok` with `items_seen`, or `failed` with a note. A failed source keeps its last good data in `current_items`, and doesn't stop the others. The workflow fails visibly (GitHub emails) if any source failed.
 
 Parsing is pure functions with fixture tests; only the edges touch the network.
@@ -121,7 +123,7 @@ A page in `views/brief/`, published as a claude.ai artifact, phone first. It rea
 - today's events from `current_items`, in time order
 - tasks due today or overdue from `current_items`
 
-It reads only. Links go to the source (the Todoist task, the calendar event). Republished whenever its source changes.
+It reads only, in one `execute_sql` query, and also shows when each source last ran ok, so a stale or failed ingest is visible. "Today" is London's. Links go to the source (the Todoist task; the calendar day). Republished whenever its source changes; how to publish it is in `views/brief/README.md`. **Built.**
 
 ## The brief job
 
