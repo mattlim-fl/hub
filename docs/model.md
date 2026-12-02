@@ -4,7 +4,7 @@ Status: agreed with Matt, 2 Dec 2026. The other docs fill in the detail: [prd.md
 
 ## Two spaces
 
-**Personal** (Matt's account, Matt's data) and **Work** (the firm's account, sealed). Each has the same four layers. Only times cross between them; content never does (see [prd.md, Work](prd.md#work-from-january)).
+**Personal** (Matt's account, Matt's data) and **Work** (the firm's account, sealed). Each has the same four layers. Work content will come into the Hub; what crosses, and how, is scoped later (see [prd.md, Work](prd.md#work-from-january)).
 
 ctl sits above both: the toolkit for build projects, in either space.
 

@@ -14,7 +14,7 @@ One platform with a global view of everything Matt needs, read on his phone or d
 - **Agents put their outputs into the Hub.** The brief, research articles, notes on training. Each is a new file in the records repo's inbox, never edited, which the Hub copies in. The Hub owns nothing; it can always be rebuilt.
 - **Views, not apps.** A brief view, later a health view, a projects view, an articles view: thin pages over the same store. A new view is a page, not a product.
 - **Read-only for now.** Actions (ticking off, re-dating, replying) stay in the original tools.
-- **Personal, sealed.** No work content, ever. See [Work](#work-from-january).
+- **Personal first, work later.** Work content will be included; what and how is scoped later. See [Work](#work-from-january).
 - **Adding a source is small and repeatable:** one ingest module and a view section, not a project.
 
 ## Users
@@ -49,7 +49,7 @@ Two weeks after v0 is live, Matt reads the brief in the Hub and has stopped rely
 
 ## Work (from January)
 
-The Hub and everything personal stay sealed from work. Times and lessons can cross; content never does.
+**Decided 2 Dec (Matt): work content will be included in the Hub, scoped later. Not a concern yet.** Nothing filters work items out today. The notes below are the earlier thinking, kept as input for that scoping, not rules.
 
 - **Default:** nothing from work enters the Hub or any personal agent.
 - **Busy blocks, later.** If the firm allows it, Outlook publishes the work calendar as availability only: times, no titles or attendees. The Hub reads that feed like any other source, and the personal brief shows "Work: busy 09:00–12:00". Muse gets the same feed and nothing more.
@@ -66,7 +66,6 @@ To decide at the firm: whether calendar publishing is allowed, and whether anyth
 - Replacing Todoist, Strava, Notion or Google. The Hub copies; it doesn't compete.
 - Editing data in the Hub.
 - Gmail as a source. The brief reads email itself and writes what matters as output.
-- Work content, at any stage.
 
 ## Open
 

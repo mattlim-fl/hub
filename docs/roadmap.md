@@ -28,7 +28,7 @@ Done when: the PRD's success test (two weeks reading the brief in the Hub, nothi
 - Muse: depends on what Muse can connect to (Matt to check). Fallback: Todoist both ways.
 - Canonical memory: a folder in this repo that scheduled jobs and Claude Code read first. Conceptual for now.
 - Views: articles, health, projects.
-- Work busy blocks, from January, if the firm allows.
+- Work in the Hub: scope what comes in and how (Matt, 2 Dec: it will be included). Busy blocks from January were the earlier idea.
 - Actions from views, written back to the source.
 
 ## Accepted risks

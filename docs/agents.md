@@ -48,7 +48,7 @@ The first matching rule owns the thread; the other agent leaves it alone. If a t
 
 ## Work Claude and the Hub
 
-Work and personal are sealed (see [prd.md, Work](prd.md#work-from-january)). Times can cross both ways; content never does.
+Work content will come into the Hub, scoped later (see [prd.md, Work](prd.md#work-from-january)). The lines below are the earlier thinking, input for that scoping.
 
 - **Work → Hub:** a times-only summary through a narrow inbox lane: busy blocks and deadlines, fixed fields, no free text. Later, if the firm allows.
 - **Hub → work:** a times-only view of personal commitments ("leave by 17:30", "out Friday afternoon"), so work plans around them without knowing why. Later.

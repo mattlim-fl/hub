@@ -20,7 +20,7 @@ Nothing writes to the database except the ingest code. Agents never touch the da
 1. **Sources stay the source of truth.** Data flows one way: source → Hub. Changes go back to the source, never into the Hub. No sync logic.
 2. **Agent outputs are the Hub's own, and append-only.** One new file per output; nothing is edited or deleted.
 3. **A small schema.** Three tables. Add a column only when a view needs it.
-4. **Sealed.** Matt's personal store. No client or firm data, not even titles.
+4. **Personal first.** Matt's store. Work content will be included, scoped later ([prd.md, Work](prd.md#work-from-january)); nothing filters it out for now.
 5. **One writer.** The ingest code, through its own database role. Everything else reads through a read-only connection.
 6. **A new source is one module and a view section.** If adding one needs more, the design is wrong.
 
