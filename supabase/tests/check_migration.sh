@@ -16,6 +16,10 @@ grant usage on schema public to anon, authenticated;
 alter default privileges in schema public grant all on tables to anon, authenticated;
 -- Supabase revokes create on public from ordinary roles.
 revoke create on schema public from public;
+-- Supabase's auth.uid(): the logged-in user, from the request's JWT.
+create schema auth; grant usage on schema auth to authenticated;
+create function auth.uid() returns uuid language sql stable as
+  $f$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $f$;
 SQL
 for f in migrations/*.sql; do psql_ < "$f"; done
 psql_ < tests/check_migration.sql

@@ -78,4 +78,38 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 end $$;
 
+-- Migration 3: Matt's user reads everything, writes nothing; any other user reads nothing.
+set request.jwt.claim.sub = '2af82c33-3130-42cd-8112-12164cb3a962';
+set role authenticated;
+do $$ begin
+  if (select count(*) from items) = 0 or (select count(*) from current_items) = 0
+     or (select count(*) from runs) = 0 or (select count(*) from outputs) = 0 then
+    raise exception 'Matt cannot read the Hub';
+  end if;
+  begin insert into outputs (id, kind, title, body, produced_by, produced_at)
+    values ('x', 'note', 'x', 'x', 'x', now()); raise exception 'Matt can insert outputs';
+  exception when insufficient_privilege then null; end;
+  begin update items set title = 'x'; raise exception 'Matt can update items';
+  exception when insufficient_privilege then null; end;
+  begin delete from runs; raise exception 'Matt can delete runs';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+set request.jwt.claim.sub = '00000000-0000-0000-0000-000000000001';
+set role authenticated;
+do $$ begin
+  if (select count(*) from items) + (select count(*) from current_items)
+     + (select count(*) from runs) + (select count(*) from outputs) <> 0 then
+    raise exception 'another user can read the Hub';
+  end if;
+end $$;
+reset role;
+reset request.jwt.claim.sub;
+set role anon;
+do $$ begin
+  begin perform 1 from current_items; raise exception 'anon can read current_items';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
 select 'migration checks passed' as result;
