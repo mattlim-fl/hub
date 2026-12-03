@@ -1,8 +1,10 @@
 """Agent outputs from the Hub inbox database in Notion, for the outputs table.
 
 Claude jobs that can't push to GitHub (the Cowork daily brief) write here instead of
-the records inbox/. One row per output: Title, Kind, Produced by, Produced at (a date
-and time), Tags, and the body as the page's single markdown code block. A row that
+the records inbox/. One row per output: Title, Kind, Produced by, Tags, and the body as
+the page's single markdown code block. produced_at is the page's creation time, stamped
+by Notion: a model filling in the time itself can guess it (seen 3 Dec: 12:33 on a page
+created 12:31), and the Hub picks the newest brief by it. A row that
 doesn't meet that is skipped and named, never repaired or guessed at. Rows are never
 re-read once stored: like inbox files, an output doesn't change after it's written.
 """
@@ -29,13 +31,10 @@ def _text(prop: dict | None) -> str:
     return "".join(part.get("plain_text", "") for part in prop.get(prop.get("type"), []) or [])
 
 
-def _produced_at(prop: dict | None) -> datetime:
-    start = ((prop or {}).get("date") or {}).get("start")
-    if not start:
-        raise ValueError("Produced at missing")
-    value = datetime.fromisoformat(start)
+def _created(page: dict) -> datetime:
+    value = datetime.fromisoformat(page["created_time"])  # Python 3.11+ reads the Z
     if value.tzinfo is None:
-        raise ValueError("Produced at has no time")  # a date-only value
+        raise ValueError("created_time has no time zone")
     return value
 
 
@@ -69,7 +68,7 @@ def parse_row(page: dict, blocks: list[dict]) -> Output:
         title=title,
         body=body,
         produced_by=produced_by,
-        produced_at=_produced_at(props.get("Produced at")),
+        produced_at=_created(page),
         tags=tags,
     )
 

@@ -30,8 +30,6 @@ def test_parses_a_row():
         (lambda p: p["properties"]["Kind"].update(select=None), "Kind missing"),
         (lambda p: p["properties"]["Title"].update(title=[]), "Title missing"),
         (lambda p: p["properties"]["Produced by"].update(rich_text=[]), "Produced by missing"),
-        (lambda p: p["properties"]["Produced at"].update(date=None), "Produced at missing"),
-        (lambda p: p["properties"]["Produced at"]["date"].update(start="2026-12-03"), "no time"),
     ],
 )
 def test_refuses_a_row_missing_a_field(change, message):
@@ -39,6 +37,13 @@ def test_refuses_a_row_missing_a_field(change, message):
     change(page)
     with pytest.raises(ValueError, match=message):
         parse_row(page, BLOCKS)
+
+
+def test_time_is_notions_not_the_writers():
+    # The writer typed 12:33 on a page Notion created at 09:12: Notion's stamp wins.
+    page = copy.deepcopy(PAGE)
+    page["properties"]["Produced at"]["date"]["start"] = "2026-12-03T12:33:00.000+00:00"
+    assert parse_row(page, BLOCKS).produced_at == datetime(2026, 12, 3, 9, 12, tzinfo=UTC)
 
 
 def test_body_must_be_exactly_one_code_block():
