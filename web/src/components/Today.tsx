@@ -35,15 +35,17 @@ export function Today() {
   }
   // There are always runs, so seeing none means this isn't Matt's account: the row rules name him alone.
   const noAccess = data.sources.data?.length === 0
-  const evs = data.events.data?.length ?? 0
-  const due = data.tasks.data?.length ?? 0
+  const evs = data.events.data?.length
+  const due = data.tasks.data?.length
+  const count = (n: number | undefined, one: string, many: string, tail = '') =>
+    n === undefined ? `${many} unavailable` : `${n} ${n === 1 ? one : many}${tail}`
   return (
     <main>
       <header>
         <h1>{fmt(dateOnly(data.today), { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
         <p className="sub">
           {noAccess ? 'This account has no access to the Hub.' :
-            `${evs} ${evs === 1 ? 'event' : 'events'} · ${due} ${due === 1 ? 'task' : 'tasks'} due`}
+            `${count(evs, 'event', 'events')} · ${count(due, 'task', 'tasks', ' due')}`}
           {failed && ' · refresh failed, showing the last read'}
         </p>
       </header>
