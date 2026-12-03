@@ -3,9 +3,9 @@
 project_id = "hub"
 
 [auth]
-# The web app's address, and where sign-in links may return to. Set once the Netlify site exists.
-site_url = "http://localhost:5173"
-additional_redirect_urls = ["http://localhost:5173"]
+# The web app's address, and where sign-in links may return to (localhost for development).
+site_url = "https://hub-iahy.netlify.app"
+additional_redirect_urls = ["https://hub-iahy.netlify.app", "http://localhost:5173"]
 # Access tokens last an hour and are refreshed in the background; refresh tokens don't expire on their
 # own, so a login lasts until Matt signs out.
 jwt_expiry = 3600
