@@ -2,7 +2,7 @@
 
 How the Hub is built. What it's for, and what counts as success, is in [prd.md](prd.md).
 
-Status: 2 Dec 2026. Built: items, runs, outputs; Todoist, Google calendar, records and inbox ingest; the morning schedule. Being built: the web app (`web/`) with the brief view. Next: the brief job writes to the inbox, and the phone check (roadmap, Now). Built as a ctl project.
+Status: 3 Dec 2026. Built: items, runs, outputs; Todoist, Google calendar, records, inbox and Notion inbox ingest; the morning schedule; the web app (`web/`) with the brief view; the daily brief writing to the Hub. Next: life projects off Notion (roadmap, Now). Built as a ctl project.
 
 ## Shape
 
@@ -13,7 +13,7 @@ records                Supabase: items, outputs, runs   →    agents (Hub read 
 Agent outputs (records/inbox/) ─┘
 ```
 
-Nothing writes to the database except the ingest code. Agents never touch the database: they drop a file in the records repo's `inbox/`, and ingest copies it in.
+Nothing writes to the database except the ingest code. Agents never touch the database: they drop a file in the records repo's `inbox/`, or a row in the Hub inbox database in Notion if they can't push to GitHub, and ingest copies it in.
 
 ## Rules
 

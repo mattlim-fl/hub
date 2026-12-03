@@ -1,20 +1,14 @@
 # Hub roadmap
 
-Status: 2 Dec 2026. ctl is proven enough to move on; its kinks are fixed as they come up. The Hub is now the main build.
+Status: 3 Dec 2026. v0 is built; its two-week test runs to about 21 Dec. ctl is proven enough to move on; its kinks are fixed as they come up. The Hub is now the main build.
 
-## Now: v0, the brief in the Hub
+## Done: v0, the brief in the Hub (3 Dec)
 
-Half built (PR #1: schema, Todoist and records ingest, the daily workflow). To finish:
+Schema, Todoist, Google calendar, records and inbox ingest, polling through the morning; the web app at hub-iahy.netlify.app with Matt's login and the brief view. The daily brief stays a Cowork task in Claude (memory, writing style, a chat to reply to) and writes its brief to the Hub inbox database in Notion: Cowork tasks can't push to GitHub.
 
-1. Second migration: event times, the `outputs` table.
-2. Google calendar as a source.
-3. The inbox in `records/inbox/`, and ingest polling through the morning.
-4. The brief job writes its output to the inbox.
-5. The Hub web app (Netlify, Matt's login), with the brief view as its first page. Replaces the artifact plan (Matt, 2 Dec: "I think hub will just be a web app").
+Proven when: the PRD's success test (two weeks reading the brief in the Hub, nothing missing). Check on 21 Dec.
 
-Done when: the PRD's success test (two weeks reading the brief in the Hub, nothing missing).
-
-## Next: move the setup off Notion and general Claude chats
+## Now: move the setup off Notion and general Claude chats
 
 1. **Life-project record format.** A small `project.md` for life projects in `records`: goal, status, next step, waiting on, done when, check back on, who may act. Ingest learns to read it.
 2. **Check-back dates that act.** `check_back_on` is a field in the project record; the Hub copies it, a `due_checks` view lists what's due, and the brief acts on it (chase, draft, ask). The database never acts itself.

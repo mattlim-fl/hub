@@ -11,7 +11,7 @@ Matt's Claude setup works: scheduled jobs run the daily brief, the shutdown, new
 One platform with a global view of everything Matt needs, read on his phone or desktop. It grows by connecting things.
 
 - **Sources stay the source of truth.** Todoist for tasks, Google for calendar, Strava for training, records for builds. The Hub copies from them.
-- **Agents put their outputs into the Hub.** The brief, research articles, notes on training. Each is a new file in the records repo's inbox, never edited, which the Hub copies in. The Hub owns nothing; it can always be rebuilt.
+- **Agents put their outputs into the Hub.** The brief, research articles, notes on training. Each is a new entry, never edited, which the Hub copies in: a file in the records repo's inbox, or for jobs that can't push to GitHub (Cowork tasks), a row in the Hub inbox database in Notion. The Hub owns nothing; it can always be rebuilt.
 - **One web app, many views.** A brief view, later a health view, a projects view, an articles view: thin pages over the same store. A new view is a page, not a product.
 - **Read-only for now.** Actions (ticking off, re-dating, replying) stay in the original tools.
 - **Personal first, work later.** Work content will be included; what and how is scoped later. See [Work](#work-from-january).
