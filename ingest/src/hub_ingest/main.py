@@ -11,10 +11,10 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import NamedTuple, Protocol
 
-from . import calendar, ctl_records, inbox, todoist
+from . import calendar, ctl_records, inbox, notion_inbox, todoist
 from .models import Item, Output
 
-SECRET_ENV = ("HUB_DB_URL", "TODOIST_TOKEN", "CTL_RECORDS_TOKEN", "GCAL_ICS_URL")
+SECRET_ENV = ("HUB_DB_URL", "TODOIST_TOKEN", "CTL_RECORDS_TOKEN", "GCAL_ICS_URL", "NOTION_TOKEN")
 NOTE_LIMIT = 1000
 
 
@@ -118,12 +118,26 @@ def fetch_inbox(env: dict[str, str], writer: RunWriter) -> Fetch:
     return fetch
 
 
+def fetch_notion_inbox(env: dict[str, str], writer: RunWriter) -> Fetch:
+    def fetch():
+        token, database = env.get("NOTION_TOKEN"), env.get("NOTION_INBOX_DB")
+        if not token or not database:
+            raise RuntimeError("NOTION_TOKEN or NOTION_INBOX_DB is not set")
+        outputs, skipped = notion_inbox.fetch(token, database, writer.output_ids())
+        # As with the file inbox: a bad row is named, not fatal.
+        note = f"{len(skipped)} skipped: " + "; ".join(skipped) if skipped else None
+        return Fetched([], note, outputs)
+
+    return fetch
+
+
 def run_all(writer: RunWriter, env: dict[str, str]) -> int:
     results = [
         run_source(writer, "todoist", fetch_todoist(env), env),
         run_source(writer, "calendar", fetch_calendar(env), env),
         run_source(writer, "ctl", fetch_ctl(env), env),
         run_source(writer, "inbox", fetch_inbox(env, writer), env),
+        run_source(writer, "notion-inbox", fetch_notion_inbox(env, writer), env),
     ]
     return 0 if all(results) else 1
 

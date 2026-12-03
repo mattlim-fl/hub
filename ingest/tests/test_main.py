@@ -66,6 +66,7 @@ def test_one_source_failing_does_not_stop_the_other(tmp_path):
         "calendar": "failed",
         "ctl": "ok",
         "inbox": "ok",
+        "notion-inbox": "failed",
     }
 
 
@@ -80,6 +81,7 @@ def test_missing_ctl_checkout_fails_only_ctl(tmp_path, monkeypatch):
         "calendar": "ok",
         "ctl": "failed",
         "inbox": "failed",  # same checkout, so the same cause
+        "notion-inbox": "failed",  # no NOTION_TOKEN
     }
 
 

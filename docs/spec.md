@@ -102,7 +102,8 @@ GitHub Actions (`.github/workflows/ingest.yml`): every 10 minutes from 05:00 to 
 3. **Google calendar** (built): today and the next 14 days from the calendar's secret iCal address, as `source: calendar`, `kind: event`, one row per instance (recurring events expanded, cancelled ones dropped; all-day events run local midnight to midnight with `extra.all_day`). Links go to the day in Google Calendar: iCal gives no link to the event. Google's secret feed can lag the calendar by a few hours. One secret address per calendar; the dead "Personal" calendar isn't included.
 4. **records** (built): checked out read-only. Each `change.md` as `kind: change` (template, stage, status, `needs_you`), and each project's newest pull note as `kind: pull_note`.
 5. **Inbox** (built): new files in the records repo's `inbox/` into `outputs`.
-6. Each run `ok` with `items_seen`, or `failed` with a note. A failed source keeps its last good data in `current_items`, and doesn't stop the others. The workflow fails visibly (GitHub emails) if any source failed.
+6. **Notion inbox** (built): new rows in the Hub inbox database in Notion (Home › Life Planning) into `outputs`, id `notion/<page id>`. For Claude jobs that can't push to GitHub, the Cowork daily brief first. Each row: Title, Kind, Produced by, Produced at (date and time), Tags, and the body as the page's one markdown code block; anything else is skipped and named in the run's note. Read with a Notion integration token that sees only that database.
+7. Each run `ok` with `items_seen`, or `failed` with a note. A failed source keeps its last good data in `current_items`, and doesn't stop the others. The workflow fails visibly (GitHub emails) if any source failed.
 
 Parsing is pure functions with fixture tests; only the edges touch the network.
 
@@ -132,7 +133,7 @@ It reads only. Links go to the source (the Todoist task; the calendar day).
 
 ## The brief job
 
-The existing Daily brief scheduled task keeps doing what it does, and also writes its output to `inbox/` in the records repo and pushes. Its environment needs the records repo; it needs nothing else new. Week 1 it still sends a one-line push, now linking to the web app.
+The existing Daily brief scheduled task (a Cowork task in Claude, so it keeps Matt's memory, writing style and a chat he can reply to) keeps doing what it does, and also adds the brief as a row in the Hub inbox database in Notion. Cowork tasks can't push to GitHub, so the records `inbox/` is for jobs that can. Week 1 it still sends a one-line push, now linking to the web app.
 
 ## Access
 
@@ -143,9 +144,10 @@ Hub read: `https://mcp.supabase.com/mcp?project_ref=nyixfpuwkxqbfjkzcxww&read_on
 - [x] Supabase project `hub` (id `nyixfpuwkxqbfjkzcxww`)
 - [x] This repo
 - [ ] Hub read connector in claude.ai (Matt), for agents
-- [ ] Netlify site from this repo, with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Matt)
-- [ ] GitHub Actions secrets (Matt, after the migration creates `hub_ingest`)
-- [ ] The brief job's environment includes the records repo
+- [x] Netlify site from this repo, with `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (Matt)
+- [x] GitHub Actions secrets (Matt, after the migration creates `hub_ingest`)
+- [ ] `NOTION_TOKEN` secret: a Notion integration shared with the Hub inbox database only (Matt)
+- [ ] The brief job adds its brief to the Hub inbox database (Matt, from the chat)
 
 ## Open
 

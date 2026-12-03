@@ -44,4 +44,7 @@ jobs:
           HUB_DB_URL: ${{ secrets.HUB_DB_URL }}
           TODOIST_TOKEN: ${{ secrets.TODOIST_TOKEN }}
           GCAL_ICS_URL: ${{ secrets.GCAL_ICS_URL }}
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          # The Hub inbox database in Notion (Home › Life Planning). Not secret: useless without the token.
+          NOTION_INBOX_DB: 42bc7345-9c41-81c9-8d9b-ee3796eb0d46
           CTL_RECORDS_DIR: ${{ github.workspace }}/ctl-records

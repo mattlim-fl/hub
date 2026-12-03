@@ -1,0 +1,13 @@
+{
+  "object": "page",
+  "id": "42bc7345-9c41-813e-9930-cebab0c1b750",
+  "archived": false,
+  "in_trash": false,
+  "properties": {
+    "Title": {"id": "title", "type": "title", "title": [{"type": "text", "plain_text": "Brief, Thu 3 Dec"}]},
+    "Kind": {"id": "k", "type": "select", "select": {"name": "brief", "color": "blue"}},
+    "Produced by": {"id": "p", "type": "rich_text", "rich_text": [{"type": "text", "plain_text": "daily-brief"}]},
+    "Produced at": {"id": "d", "type": "date", "date": {"start": "2026-12-03T09:12:00.000+00:00", "end": null, "time_zone": null}},
+    "Tags": {"id": "t", "type": "multi_select", "multi_select": [{"name": "morning"}]}
+  }
+}
