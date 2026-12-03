@@ -5,6 +5,7 @@ appears in an item, a log line or an error this module raises.
 """
 
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import UTC, date, datetime, time, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -40,9 +41,36 @@ def _as_aware(value: date | datetime, tz: ZoneInfo) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=tz)
 
 
-def parse_event(event, tz: ZoneInfo, recurring_uids: set[str]) -> Item | None:
-    """One expanded event instance, or None if it's cancelled."""
-    if str(event.get("STATUS", "")).upper() == "CANCELLED":
+def calendar_owner(ics_url: str) -> str | None:
+    """The calendar's ID from its secret address (/calendar/ical/<id>/private-.../basic.ics).
+    For a person's own calendar that's their email, which is how they appear as an
+    attendee. None if the address doesn't have that shape: then nothing is skipped."""
+    parts = urllib.parse.urlsplit(ics_url.strip()).path.split("/")
+    try:
+        owner = urllib.parse.unquote(parts[parts.index("ical") + 1]).lower()
+    except (ValueError, IndexError):
+        return None
+    return owner if "@" in owner else None
+
+
+def declined_by(event, me: str | None) -> bool:
+    """True if `me` is an attendee who said no. Google keeps declined invites in the
+    secret feed (the app hides them), so without this they'd show as real plans."""
+    if not me:
+        return False
+    attendees = event.get("ATTENDEE", [])
+    for a in attendees if isinstance(attendees, list) else [attendees]:
+        address = str(a).lower().removeprefix("mailto:")
+        if address == me and str(a.params.get("PARTSTAT", "")).upper() == "DECLINED":
+            return True
+    return False
+
+
+def parse_event(
+    event, tz: ZoneInfo, recurring_uids: set[str], me: str | None = None
+) -> Item | None:
+    """One expanded event instance, or None if it's cancelled or `me` declined it."""
+    if str(event.get("STATUS", "")).upper() == "CANCELLED" or declined_by(event, me):
         return None
     start_raw = event.decoded("DTSTART")
     all_day = not isinstance(start_raw, datetime)
@@ -82,15 +110,16 @@ def parse_event(event, tz: ZoneInfo, recurring_uids: set[str]) -> Item | None:
     )
 
 
-def parse_ics(text: str | bytes, now: datetime) -> list[Item]:
-    """Events overlapping [start of today, start of today + 14 days), in the calendar's zone."""
+def parse_ics(text: str | bytes, now: datetime, me: str | None = None) -> list[Item]:
+    """Events overlapping [start of today, start of today + 14 days), in the calendar's zone,
+    less any `me` (the owner's email) declined."""
     cal = icalendar.Calendar.from_ical(text)
     tz = calendar_tz(cal)
     today = now.astimezone(tz).date()
     window_start = datetime.combine(today, time(), tz)
     recurring_uids = {str(e.get("UID")) for e in cal.walk("VEVENT") if "RRULE" in e}
     instances = recurring_ical_events.of(cal).between(window_start, window_start + WINDOW)
-    items = [parse_event(e, tz, recurring_uids) for e in instances]
+    items = [parse_event(e, tz, recurring_uids, me) for e in instances]
     return sorted((i for i in items if i), key=lambda i: (i.starts_at, i.external_id))
 
 
@@ -109,6 +138,6 @@ def fetch(ics_url: str, now: datetime | None = None) -> list[Item]:
     except Exception as exc:  # noqa: BLE001 - replaced by a message that can't carry the URL
         raise RuntimeError(f"calendar fetch failed ({type(exc).__name__})") from None
     try:
-        return parse_ics(body, now or datetime.now(UTC))
+        return parse_ics(body, now or datetime.now(UTC), calendar_owner(ics_url))
     except Exception as exc:  # noqa: BLE001 - same reason: the body is the calendar
         raise RuntimeError(f"calendar feed didn't parse ({type(exc).__name__})") from None

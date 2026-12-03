@@ -118,3 +118,58 @@ def test_trailing_newline_in_the_secret_is_ignored(monkeypatch):
     with pytest.raises(RuntimeError):
         calendar.fetch(URL + "\n")
     assert seen["url"] == URL
+
+
+DECLINED = (Path(__file__).parent / "fixtures" / "calendar" / "declined.ics").read_bytes()
+
+
+def titles(me):
+    return [(i.title, i.starts_at.date().isoformat()) for i in parse_ics(DECLINED, NOW, me)]
+
+
+def test_events_the_owner_declined_are_dropped():
+    # A daily series declined whole, and one instance of a weekly declined on its own.
+    # Someone else declining (Lunch) doesn't count; the address matches in any case.
+    assert titles("me@example.com") == [("Lunch", "2026-12-04"), ("Weekly", "2026-12-05")]
+
+
+def test_without_an_owner_nothing_is_dropped_for_declining():
+    got = titles(None)
+    assert ("Weekly", "2026-12-12") in got
+    assert sum(t == "Old stand-up" for t, _ in got) == 13  # 3-15 Dec: daily from 3 Dec
+
+
+@pytest.mark.parametrize(
+    ("url", "owner"),
+    [
+        (
+            "https://calendar.google.com/calendar/ical/Me%40Example.com/private-x/basic.ics",
+            "me@example.com",
+        ),
+        (
+            "https://calendar.google.com/calendar/ical/me@example.com/private-x/basic.ics\n",
+            "me@example.com",
+        ),
+        (URL, None),  # no @: not an email
+        ("https://example.com/feed.ics", None),
+        ("https://example.com/ical", None),
+    ],
+)
+def test_calendar_owner_from_the_secret_address(url, owner):
+    assert calendar.calendar_owner(url) == owner
+
+
+def test_fetch_passes_the_owner_through(monkeypatch):
+    class Resp:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def read(self):
+            return DECLINED
+
+    monkeypatch.setattr("urllib.request.urlopen", lambda req, timeout: Resp())
+    url = "https://calendar.google.com/calendar/ical/me%40example.com/private-x/basic.ics"
+    assert "Old stand-up" not in {i.title for i in calendar.fetch(url, NOW)}
