@@ -11,8 +11,8 @@ additional_redirect_urls = ["https://hub-iahy.netlify.app", "http://localhost:51
 jwt_expiry = 3600
 enable_refresh_token_rotation = true
 refresh_token_reuse_interval = 10
-# On until Matt's user exists; then off, so no other account can ever be made.
-enable_signup = true
+# Off: Matt's account exists (2026-12-03), and no other can be made.
+enable_signup = false
 
 [auth.email]
 otp_length = 6
